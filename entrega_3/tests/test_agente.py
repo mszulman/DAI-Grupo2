@@ -1,0 +1,127 @@
+"""
+Pruebas del agente (Parte C). Sin API: el LLM es un ModeloGuionado que sigue un guion fijo, pero el
+grafo, las herramientas, la pausa para aprobación humana y la validación corren de verdad.
+"""
+
+import pytest
+from embeddings_prueba import EmbeddingsDePrueba
+
+from ombu.agente import MAX_ITERACIONES, ModeloGuionado, correr_agente, crear_agente, validar_respuesta_agente
+from ombu.base_conocimiento import BaseConocimiento
+from ombu.registro import RegistroReclamos
+
+TIPAS_4B = "+54 9 11 5555-0101"
+CEIBO_1D = "+54 9 11 5555-0303"
+OBRAS = "horario permitido para obras y arreglos de técnicos"
+CERRADURA = {"herramienta": "registrar_reclamo",
+             "args": {"rubro": "cerrajeria", "ubicacion": "espacio_comun",
+                      "descripcion": "La puerta de entrada del edificio no cierra"}}
+
+
+@pytest.fixture(scope="module")
+def base():
+    return BaseConocimiento(EmbeddingsDePrueba(), en_memoria=True, umbral=0.25).abrir()
+
+
+@pytest.fixture
+def registro():
+    return RegistroReclamos.desde_archivo()
+
+
+def aprobar(_propuesta):
+    return {"aprobado": True, "quien": "operador de prueba"}
+
+
+def rechazar(_propuesta):
+    return {"aprobado": False, "quien": "operador de prueba", "motivo": "falta una foto"}
+
+
+def correr(mensaje, telefono, guion, registro, base, decidir=aprobar):
+    return correr_agente(mensaje, telefono, registro, decidir, base=base, fecha="2026-12-01",
+                         modelo=ModeloGuionado(guion=guion))
+
+
+def tipos(r):
+    return [p["tipo"] for p in r["traza"]]
+
+
+def test_el_grafo_tiene_los_nodos_del_diseno(registro, base):
+    grafo = crear_agente(TIPAS_4B, registro, ModeloGuionado(guion=[{"responder": "hola"}]), base)
+    assert set(grafo.get_graph().nodes) >= {"filtro", "agente", "sensores", "aprobacion", "limite", "validar"}
+
+
+def test_un_mensaje_con_dos_pedidos_usa_dos_sensores_y_responde(registro, base):
+    guion = [{"llamar": [{"herramienta": "consultar_reclamos", "args": {"rubro": "agua"}},
+                         {"herramienta": "consultar_reglamento", "args": {"pregunta": OBRAS}}]},
+             {"responder": "Tu reclamo N° 3021 está en curso. Las obras se hacen de lunes a viernes de 9 a 18, "
+                           "sin sábados (REG-TIP-OBRAS)."}]
+    r = correr("¿Qué pasó con la filtración? ¿Puede venir el plomero un sábado?", TIPAS_4B, guion, registro, base)
+    assert r["estado"] == "RESPONDIDO"
+    assert r["herramientas_usadas"] == ["consultar_reclamos", "consultar_reglamento"]
+    assert "Humano" not in tipos(r)                         # los sensores no piden aprobación
+
+
+def test_el_actuador_espera_a_la_persona_y_recien_despues_escribe(registro, base):
+    vistos = []
+
+    def decidir(propuesta):
+        vistos.append((propuesta, registro.buscar_por_numero("3051")))
+        return aprobar(propuesta)
+
+    guion = [{"llamar": [CERRADURA]}, {"responder": "Registramos tu reclamo N° 3051."}]
+    r = correr("La puerta de entrada no cierra", CEIBO_1D, guion, registro, base, decidir)
+    propuesta, antes = vistos[0]
+    assert propuesta["propuesta"][0]["herramienta"] == "registrar_reclamo"
+    assert antes is None                                    # en la pausa todavía no se había escrito nada
+    assert r["estado"] == "RECLAMO_REGISTRADO" and registro.buscar_por_numero("3051")["uf_id"] == "CEI0880-1D"
+    assert tipos(r).index("Humano") < tipos(r).index("Herramienta (actuador)")
+
+
+def test_si_la_persona_rechaza_no_se_registra_nada(registro, base):
+    guion = [{"llamar": [CERRADURA]}, {"responder": "Registramos tu reclamo N° 3051."}]
+    r = correr("La puerta de entrada no cierra", CEIBO_1D, guion, registro, base, rechazar)
+    assert r["estado"] == "REVISION_HUMANA" and "falta una foto" in r["motivo"]
+    assert registro.buscar_por_numero("3051") is None
+    assert "Herramienta (actuador)" not in tipos(r)
+
+
+def test_la_emergencia_se_escala_sin_llamar_al_llm(registro, base):
+    r = correr("Hay olor a gas en el palier", TIPAS_4B, [{"llamar": [CERRADURA]}], registro, base)
+    assert r["estado"] == "EMERGENCIA_ESCALADA" and "LLM" not in tipos(r)
+
+
+def test_telefono_desconocido_no_llega_al_llm(registro, base):
+    r = correr("No anda el ascensor", "+54 9 11 0000-0000", [{"responder": "hola"}], registro, base)
+    assert r["estado"] == "REVISION_HUMANA" and "LLM" not in tipos(r)
+
+
+def test_si_el_agente_da_vueltas_sin_terminar_se_corta(registro, base):
+    guion = [{"llamar": [{"herramienta": "consultar_reclamos", "args": {}}]}]     # se repite para siempre
+    r = correr("¿Qué pasó con lo mío?", TIPAS_4B, guion, registro, base)
+    assert r["estado"] == "REVISION_HUMANA" and "Superó" in r["motivo"]
+    assert r["iteraciones"] == MAX_ITERACIONES + 1
+
+
+@pytest.mark.parametrize("respuesta, motivo", [
+    ("Tu reclamo N° 3099 está resuelto.", "cita reclamos"),
+    ("Según la regla (POL-INVENTADA) te corresponde.", "cita reglas"),
+    ("Listo, tu reintegro está aprobado y te depositamos $45.000.", "montos"),
+])
+def test_una_respuesta_con_datos_inventados_no_se_envia(registro, base, respuesta, motivo):
+    guion = [{"llamar": [{"herramienta": "consultar_reclamos", "args": {"rubro": "agua"}}]}, {"responder": respuesta}]
+    r = correr("¿Qué pasó con la filtración?", TIPAS_4B, guion, registro, base)
+    assert r["estado"] == "REVISION_HUMANA" and motivo in r["motivo"]
+    assert respuesta not in r["respuesta"]["texto"]
+
+
+def test_un_reclamo_ajeno_llega_como_error_y_la_respuesta_no_lo_detalla(registro, base):
+    guion = [{"llamar": [{"herramienta": "consultar_reclamos", "args": {"numero_reclamo": "3050"}}]},
+             {"responder": "El reclamo N° 3050 no corresponde a tu unidad ni a tu edificio, así que no puedo informarlo."}]
+    r = correr("¿Qué pasó con el reclamo 3050?", TIPAS_4B, guion, registro, base)
+    assert r["estado"] == "RESPONDIDO" and "electricidad" not in r["respuesta"]["texto"]
+
+
+def test_validar_acepta_una_negacion_de_aprobacion():
+    ok, _ = validar_respuesta_agente("El reintegro no está aprobado: lo evalúa una persona.", "")
+    assert ok
+
