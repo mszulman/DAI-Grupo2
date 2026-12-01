@@ -19,3 +19,12 @@ TP Integrador — Microcredencial #2: Diseño de Aplicaciones Inteligentes (Inst
 | [Entrega 2](entrega_2/informe.md) | Prompt versionado + API real + JSON validado ([resultados del lote](entrega_2/resultados_lote.md)) | Completo |
 | [Entrega 3](entrega_3/informe.md) | Workflow encadenado + RAG + agente | Completa (Partes A, B y C; Hitos 1 y 2) |
 | Entrega 4 | Integración, guardrails y ficha de riesgos | — |
+
+## Demo visual
+
+Una app local para probar el extractor, el workflow, el RAG y el agente y ver el recorrido de cada mensaje: ver [demo/README.md](demo/README.md).
+
+```
+pip install -r demo/requirements.txt
+streamlit run demo/app.py
+```

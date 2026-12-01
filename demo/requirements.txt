@@ -1,0 +1,3 @@
+# Demo visual: lo mismo que la Entrega 3 + Streamlit
+-r ../entrega_3/requirements.txt
+streamlit>=1.40
