@@ -6,3 +6,8 @@ pytest>=8.0      # solo para correr las pruebas (tests/)
 # Parte B — RAG: base vectorial + embeddings en la compu (sin API key)
 chromadb>=1.0
 fastembed>=0.5            # la primera vez descarga el modelo jina-embeddings-v2-base-es (~640 MB)
+
+# Parte C — Agente con LangGraph (usa el LLM del .env; sin key, sigue el guion del lote)
+langgraph>=1.0
+langchain-openai>=1.0     # para Groq y OpenAI (mismo formato de API)
+# langchain-google-genai  # solo si usás Gemini en el agente
