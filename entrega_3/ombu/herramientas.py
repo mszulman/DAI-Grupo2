@@ -121,6 +121,6 @@ def crear_herramientas(ufs: list[dict], registro: RegistroReclamos, base: Option
         prioridad, _ = calcular_prioridad(rubro, ubicacion, descripcion)
         r = registro.registrar(uf, rubro, ubicacion, descripcion[:200], prioridad, fecha)
         return _json({"resultado": "registrado", "numero_reclamo": r["numero"], "prioridad": r["prioridad"],
-                      "estado": r["estado"]})
+                      "estado": r["estado"], "descripcion": r["descripcion"]})
 
     return [consultar_reclamos, consultar_reglamento, registrar_reclamo]

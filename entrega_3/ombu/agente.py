@@ -42,11 +42,12 @@ from .base_conocimiento import BaseConocimiento
 from .config import RAIZ_PROYECTO, detectar_proveedor
 from .herramientas import ACTUADORES, crear_herramientas
 from .llm import modelo_configurado
-from .rag import PATRON_CITA
+from .rag import PATRON_CITA, normalizar_guiones
+from .redactor import plantilla_fija
 from .registro import RegistroReclamos
 from .reglas import RESPUESTA_EMERGENCIA, detectar_emergencia, identificar_remitente, normalizar_texto
 
-PROMPT_VERSION = "agente_v1"
+PROMPT_VERSION = "agente_v2"   # v2: no copiar JSON ni códigos internos, tratar de vos (ver informe C.3)
 MAX_ITERACIONES = 5      # vueltas del LLM; alcanza para 2 o 3 herramientas y la respuesta
 
 RESPUESTAS_FIJAS = {
@@ -65,6 +66,7 @@ class EstadoAgente(TypedDict):
     estado: str                                          # "" mientras corre; al final, cómo terminó
     motivo: str
     reclamo: Optional[dict]                              # lo que escribió el actuador, si se aprobó
+    origen: str                                          # quién escribió la respuesta final, si no fue el LLM
     traza: Annotated[list[dict], operator.add]           # registro de decisiones: qué se usó y en qué orden
 
 
@@ -155,11 +157,11 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
         mensaje = _texto(estado["messages"][-1])
         patron = detectar_emergencia(mensaje)
         if patron:
-            return {"estado": "EMERGENCIA_ESCALADA", "motivo": f"Coincidió el patrón '{patron}'",
+            return {"estado": "EMERGENCIA_ESCALADA", "motivo": f"Coincidió el patrón '{patron}'", "origen": "RESPUESTA FIJA",
                     "messages": [AIMessage(RESPUESTA_EMERGENCIA)],
                     "traza": _paso("Regla", "Filtro de emergencias", f"🚨 coincidió '{patron}': sin LLM")}
         if not ufs:
-            return {"estado": "REVISION_HUMANA", "motivo": "Teléfono no registrado en el padrón",
+            return {"estado": "REVISION_HUMANA", "motivo": "Teléfono no registrado en el padrón", "origen": "RESPUESTA FIJA",
                     "messages": [AIMessage(RESPUESTAS_FIJAS["REVISION_HUMANA"])],
                     "traza": _paso("Regla", "Identificar al vecino", "✋ teléfono no registrado")}
         unidades = ", ".join(f"{u['unidad']} de {u['consorcio']}" for u in ufs)
@@ -171,7 +173,7 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
             respuesta = modelo_con_herramientas.invoke([sistema] + estado["messages"])
         except Exception as e:
             motivo = f"Falló el LLM ({type(e).__name__}: {str(e)[:200]})"
-            return {"estado": "REVISION_HUMANA", "motivo": motivo,
+            return {"estado": "REVISION_HUMANA", "motivo": motivo, "origen": "RESPUESTA FIJA",
                     "messages": [AIMessage(RESPUESTAS_FIJAS["REVISION_HUMANA"])],
                     "traza": _paso("LLM", "Decidir", f"❌ {motivo}")}
         if respuesta.tool_calls:
@@ -200,6 +202,7 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
             no_ejecutado = [ToolMessage(content=json.dumps({"error": "No aprobado por la administración"}),
                                         tool_call_id=c["id"], name=c["name"]) for c in llamadas]
             return {"estado": "REVISION_HUMANA", "motivo": f"{quien} no aprobó: {decision.get('motivo', 'sin motivo')}",
+                    "origen": "RESPUESTA FIJA",
                     "messages": no_ejecutado + [AIMessage(RESPUESTAS_FIJAS["NO_APROBADO"])],
                     "traza": _paso("Humano", "Aprobar el actuador", f"❌ rechazado por {quien}")}
 
@@ -216,7 +219,7 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
     def limite(estado: EstadoAgente) -> dict:
         """✋ [Regla] Condición de corte: demasiadas vueltas sin terminar."""
         motivo = f"Superó {MAX_ITERACIONES} vueltas sin llegar a una respuesta"
-        return {"estado": "REVISION_HUMANA", "motivo": motivo,
+        return {"estado": "REVISION_HUMANA", "motivo": motivo, "origen": "RESPUESTA FIJA",
                 "messages": [AIMessage(RESPUESTAS_FIJAS["REVISION_HUMANA"])],
                 "traza": _paso("Regla", "Límite de iteraciones", f"✋ {motivo}")}
 
@@ -225,14 +228,22 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
         texto = _texto(estado["messages"][-1])
         observado = " ".join(m.content for m in estado["messages"] if isinstance(m, ToolMessage))
         ok, motivo = validar_respuesta_agente(texto, observado)
-        if not ok:
-            return {"estado": "REVISION_HUMANA", "motivo": f"Respuesta no validada: {motivo}",
-                    "messages": [AIMessage(RESPUESTAS_FIJAS["REVISION_HUMANA"])],
-                    "traza": _paso("Regla", "Validar la respuesta", f"✋ {motivo}: se envía la respuesta fija")}
         reclamo = estado.get("reclamo") or {}
-        final = {"registrado": "RECLAMO_REGISTRADO", "aviso_sumado": "AVISO_SUMADO"}.get(reclamo.get("resultado"),
-                                                                                          "RESPONDIDO")
-        return {"estado": final, "traza": _paso("Regla", "Validar la respuesta", f"✅ {motivo}")}
+        final = {"registrado": "RECLAMO_REGISTRADO", "aviso_sumado": "AVISO_SUMADO"}.get(reclamo.get("resultado"))
+        if ok:
+            return {"estado": final or "RESPONDIDO", "traza": _paso("Regla", "Validar la respuesta", f"✅ {motivo}")}
+        if final:
+            # El reclamo YA se escribió (lo aprobó una persona): decir "lo va a revisar alguien" sería falso.
+            # Se comunica con la plantilla fija de la Parte A, que sale del registro y no del LLM.
+            texto_fijo = plantilla_fija({"tipo": final, "numero_reclamo": reclamo["numero_reclamo"],
+                                         "descripcion": reclamo.get("descripcion", "sin descripción")})
+            return {"estado": final, "motivo": f"Respuesta del LLM no validada: {motivo}",
+                    "origen": f"PLANTILLA (la respuesta del LLM no pasó la validación: {motivo})",
+                    "messages": [AIMessage(texto_fijo)],
+                    "traza": _paso("Regla", "Validar la respuesta", f"✋ {motivo}: se envía la plantilla fija")}
+        return {"estado": "REVISION_HUMANA", "motivo": f"Respuesta no validada: {motivo}", "origen": "RESPUESTA FIJA",
+                "messages": [AIMessage(RESPUESTAS_FIJAS["REVISION_HUMANA"])],
+                "traza": _paso("Regla", "Validar la respuesta", f"✋ {motivo}: se envía la respuesta fija")}
 
     # ── Aristas: las condiciones las escribe el desarrollador ──────────────
 
@@ -276,6 +287,9 @@ def validar_respuesta_agente(texto: str, observado: str) -> tuple[bool, str]:
     """
     if not texto:
         return False, "respuesta vacía"
+    if texto.lstrip().startswith(("{", "[")):
+        return False, "devolvió el JSON de una herramienta en lugar de un mensaje para el vecino"
+    texto = normalizar_guiones(texto)
     normalizado = normalizar_texto(texto)
     inventados = [n for n in PATRON_RECLAMO.findall(normalizado) if n not in observado]
     if inventados:
@@ -313,7 +327,7 @@ def correr_agente(mensaje: str, telefono: str, registro: RegistroReclamos, decid
               "recursion_limit": 4 * MAX_ITERACIONES + 10}
 
     salida = grafo.invoke({"messages": [HumanMessage(mensaje)], "iteraciones": 0, "estado": "", "motivo": "",
-                           "reclamo": None, "traza": []}, config)
+                           "reclamo": None, "origen": "", "traza": []}, config)
     pausas = []
     while "__interrupt__" in salida:
         propuesta = salida["__interrupt__"][0].value
@@ -321,9 +335,10 @@ def correr_agente(mensaje: str, telefono: str, registro: RegistroReclamos, decid
         pausas.append({"propuesta": propuesta["propuesta"], "decision": decision})
         salida = grafo.invoke(Command(resume=decision), config)
 
-    herramientas = [m.name for m in salida["messages"] if isinstance(m, ToolMessage)]
+    # Las que se EJECUTARON (una llamada al actuador que la persona rechazó no cuenta).
+    herramientas = [p["nombre"] for p in salida["traza"] if p["tipo"].startswith("Herramienta")]
     return {"estado": salida["estado"], "motivo": salida.get("motivo", ""),
-            "respuesta": {"texto": _texto(salida["messages"][-1]), "origen": origen},
+            "respuesta": {"texto": _texto(salida["messages"][-1]), "origen": salida.get("origen") or origen},
             "herramientas_usadas": herramientas, "iteraciones": salida.get("iteraciones", 0),
             "aprobaciones": pausas, "reclamo": salida.get("reclamo"), "traza": salida["traza"],
             "prompt": PROMPT_VERSION}

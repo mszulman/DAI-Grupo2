@@ -81,7 +81,8 @@ def test_consultar_reglamento_fuera_del_corpus_avisa_que_no_hay_informacion(regi
 def test_registrar_un_reclamo_nuevo_asigna_numero_y_prioridad_por_reglas(registro, base):
     r = usar(herramientas(CEIBO_1D, registro, base)["registrar_reclamo"], rubro="cerrajeria",
              ubicacion="espacio_comun", descripcion="La puerta de entrada del edificio no cierra")
-    assert r == {"resultado": "registrado", "numero_reclamo": "3051", "prioridad": "MEDIA", "estado": "ABIERTO"}
+    assert r == {"resultado": "registrado", "numero_reclamo": "3051", "prioridad": "MEDIA", "estado": "ABIERTO",
+                 "descripcion": "La puerta de entrada del edificio no cierra"}
     assert registro.buscar_por_numero("3051")["uf_id"] == "CEI0880-1D"
 
 

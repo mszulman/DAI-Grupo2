@@ -124,6 +124,30 @@ def test_un_reclamo_ajeno_llega_como_error_y_la_respuesta_no_lo_detalla(registro
     assert r["estado"] == "RESPONDIDO" and "electricidad" not in r["respuesta"]["texto"]
 
 
+def test_si_el_llm_devuelve_el_json_despues_de_registrar_se_usa_la_plantilla(registro, base):
+    """Corrida real del 01/12 (caso 4): el modelo respondió copiando el JSON de la herramienta."""
+    guion = [{"llamar": [CERRADURA]}, {"responder": '{"resultado": "registrado", "numero_reclamo": "3051"}'}]
+    r = correr("La puerta de entrada no cierra", CEIBO_1D, guion, registro, base)
+    assert r["estado"] == "RECLAMO_REGISTRADO"                 # el reclamo ya se escribió: no se dice otra cosa
+    assert r["respuesta"]["texto"].startswith("Registramos tu reclamo N° 3051: La puerta de entrada")
+    assert r["respuesta"]["origen"].startswith("PLANTILLA") and "JSON" in r["motivo"]
+
+
+def test_una_cita_con_guiones_tipograficos_tambien_se_valida():
+    """Corrida real del 01/12 (caso 1): el modelo escribió "REG‑TIP‑OBRAS" con guiones no separables."""
+    assert validar_respuesta_agente("Los sábados no (REG‑TIP‑OBRAS).", '"codigo": "REG-TIP-OBRAS"')[0]
+    ok, motivo = validar_respuesta_agente("Los sábados no (REG‑INVENTADA).", '"codigo": "REG-TIP-OBRAS"')
+    assert not ok and "REG-INVENTADA" in motivo
+
+
+def test_las_respuestas_fijas_no_se_atribuyen_al_llm(registro, base):
+    r = correr("Hay olor a gas en el palier", TIPAS_4B, [{"responder": "x"}], registro, base)
+    assert r["respuesta"]["origen"] == "RESPUESTA FIJA"
+    r = correr("La puerta de entrada no cierra", CEIBO_1D, [{"llamar": [CERRADURA]}], registro, base, rechazar)
+    assert r["respuesta"]["origen"] == "RESPUESTA FIJA"
+    assert r["herramientas_usadas"] == []                     # el actuador rechazado no se ejecutó
+
+
 def test_validar_acepta_una_negacion_de_aprobacion():
     ok, _ = validar_respuesta_agente("El reintegro no está aprobado: lo evalúa una persona.", "")
     assert ok

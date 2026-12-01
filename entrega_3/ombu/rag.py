@@ -29,6 +29,12 @@ SIN_INFORMACION = "No tengo información oficial sobre esa consulta."
 LARGO_MAXIMO = 900
 
 PATRON_CITA = re.compile(r"\b(?:POL|REG)-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
+GUIONES = re.compile(r"[\u2010-\u2015\u2212]")      # ‐ ‑ ‒ – — ― −: los modelos a veces los usan en lugar de "-"
+
+
+def normalizar_guiones(texto: str) -> str:
+    """"REG‑TIP‑OBRAS" (con guiones no separables) → "REG-TIP-OBRAS": si no, la cita no se reconoce y no se valida."""
+    return GUIONES.sub("-", texto)
 # Lo que una respuesta del RAG nunca puede decir, aunque "suene" a lo que dice el reglamento.
 PATRONES_PROHIBIDOS = [
     r"(?<!no )\b(esta|fue|queda|quedo) (aprobad|confirmad)",
@@ -57,7 +63,7 @@ def validar_respuesta_rag(texto: str, fuentes: list[str]) -> tuple[bool, str]:
     """
     if texto.strip().startswith(SIN_INFORMACION):
         return True, "el modelo dice que el contexto no responde la consulta"
-    citas = set(PATRON_CITA.findall(texto))
+    citas = set(PATRON_CITA.findall(normalizar_guiones(texto)))
     if not citas:
         return False, "no cita ninguna regla del contexto"
     ajenas = citas - set(fuentes)

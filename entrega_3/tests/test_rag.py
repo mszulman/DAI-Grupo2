@@ -177,6 +177,11 @@ def test_error_http_muestra_respuesta_no_json():
     assert describir_error_http(error).startswith("HTTP 403: Blocked by network gateway — ")
 
 
+def test_una_cita_con_guiones_tipograficos_se_reconoce():
+    assert validar_respuesta_rag("Dentro de las 24 horas (POL‑PLAZOS).", ["POL-PLAZOS"])[0]
+    assert not validar_respuesta_rag("Dentro de las 24 horas (POL‑OTRA).", ["POL-PLAZOS"])[0]
+
+
 def test_validar_respuesta_acepta_la_negacion_de_una_aprobacion():
     ok, _ = validar_respuesta_rag("El reintegro no está aprobado: lo decide la administración (POL-REINTEGRO).",
                                   ["POL-REINTEGRO"])
