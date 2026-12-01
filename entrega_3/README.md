@@ -4,6 +4,8 @@ El componente de la [Entrega 2](../entrega_2/) interpretaba **un mensaje suelto*
 
 En la Parte B el workflow suma una intención, `CONSULTA_REGLAMENTO`, que se responde con **RAG** sobre el reglamento de cada edificio y las políticas de reclamos de Ombú ([corpus/](corpus/)), filtrando por el edificio del vecino y por vigencia.
 
+En la Parte C, un **agente con LangGraph** resuelve los mensajes que no siguen un único camino: el modelo decide qué herramienta usar (dos sensores y un actuador), y el grafo pone los límites: emergencias antes del LLM, **aprobación humana antes de escribir**, un máximo de vueltas y la validación de la respuesta.
+
 ## Cómo correrlo
 
 Desde esta carpeta (`entrega_3/`):
@@ -29,12 +31,23 @@ python rag.py calibrar                                  # similitudes dentro y f
 python rag.py comparar                                  # B.3: sin grounding vs. con RAG (necesita la key)
 ```
 
+Parte C (agente):
+
+```bash
+python agente.py                     # los 8 casos del lote, con la traza y las pausas para aprobación
+python agente.py --caso 2            # un solo caso
+python agente.py --interactivo       # las aprobaciones las decidís vos por consola
+python agente.py --mensaje "Se rompió el portón del garaje" --telefono "+54 9 11 5555-0303"
+python agente.py --diagrama          # el grafo en Mermaid, generado por LangGraph
+```
+
 ## Estructura
 
 ```
 entrega_3/
 ├── workflow.py               ← corre el lote del workflow y muestra la traza
 ├── rag.py                    ← Parte B: indexar, buscar, preguntar, calibrar y comparar
+├── agente.py                 ← Parte C: corre el lote del agente, con las pausas para aprobación
 ├── corpus/
 │   └── reglamento_ombu.json  ← 14 documentos: políticas de Ombú y reglamentos de cada edificio
 ├── ombu/
@@ -45,20 +58,24 @@ entrega_3/
 │   ├── redactor.py           ← paso 9: el LLM redacta, con plantilla de respaldo (nuevo)
 │   ├── workflow.py           ← la secuencia de pasos y los puntos de control (nuevo)
 │   ├── base_conocimiento.py  ← Parte B: embeddings locales + ChromaDB + filtro híbrido
-│   └── rag.py                ← Parte B: recuperar → umbral → responder → validar las citas
+│   ├── rag.py                ← Parte B: recuperar → umbral → responder → validar las citas
+│   ├── herramientas.py       ← Parte C: 2 sensores y 1 actuador, atados a las unidades del vecino
+│   └── agente.py             ← Parte C: el grafo de LangGraph (filtro, agente, sensores, aprobación, límite, validar)
 ├── prompts/
 │   ├── extraccion_v1.txt     ← el mismo prompt de la Entrega 2
 │   ├── extraccion_v2.txt     ← + CONSULTA_REGLAMENTO (Parte B); es el que se usa
 │   ├── redaccion_v1.txt      ← paso 9: "comunicá el resultado, no lo cambies"
 │   ├── rag_v1.txt            ← Parte B: "usá ÚNICAMENTE los fragmentos… citá el código"
-│   └── sin_grounding_v1.txt  ← Parte B: la misma pregunta sin contexto (para comparar)
+│   ├── sin_grounding_v1.txt  ← Parte B: la misma pregunta sin contexto (para comparar)
+│   └── agente_v1.txt         ← Parte C: el objetivo y las reglas del agente
 ├── datos/
 │   ├── padron.json           ← teléfono → unidades (igual que en la Entrega 2)
 │   ├── reclamos.json         ← el registro de reclamos simulado
 │   ├── lote_workflow.json    ← 13 casos, cada uno con su estado esperado
 │   ├── preguntas_calibracion.json  ← Parte B: preguntas dentro y fuera del corpus
-│   └── preguntas_comparacion.json  ← Parte B: las preguntas de B.3
-└── tests/                    ← contrato, registro, redactor, workflow y RAG
+│   ├── preguntas_comparacion.json  ← Parte B: las preguntas de B.3
+│   └── lote_agente.json      ← Parte C: 8 casos, con su estado esperado y la decisión humana
+└── tests/                    ← contrato, registro, redactor, workflow, RAG, herramientas y agente
 ```
 
 ## Qué cambia respecto de la Entrega 2

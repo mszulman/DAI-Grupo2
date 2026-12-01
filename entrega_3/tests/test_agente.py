@@ -3,11 +3,14 @@ Pruebas del agente (Parte C). Sin API: el LLM es un ModeloGuionado que sigue un 
 grafo, las herramientas, la pausa para aprobación humana y la validación corren de verdad.
 """
 
+import json
+
 import pytest
 from embeddings_prueba import EmbeddingsDePrueba
 
 from ombu.agente import MAX_ITERACIONES, ModeloGuionado, correr_agente, crear_agente, validar_respuesta_agente
-from ombu.base_conocimiento import BaseConocimiento
+from ombu.base_conocimiento import UMBRAL_SIMILITUD, BaseConocimiento, cargar_corpus
+from ombu.config import RAIZ_PROYECTO
 from ombu.registro import RegistroReclamos
 
 TIPAS_4B = "+54 9 11 5555-0101"
@@ -125,3 +128,38 @@ def test_validar_acepta_una_negacion_de_aprobacion():
     ok, _ = validar_respuesta_agente("El reintegro no está aprobado: lo evalúa una persona.", "")
     assert ok
 
+
+# ── El lote de la Parte C, con su guion de simulación ───────────────────────
+
+LOTE = json.loads((RAIZ_PROYECTO / "datos" / "lote_agente.json").read_text(encoding="utf-8"))
+
+
+class BaseFija:
+    """
+    Base de conocimiento de mentira para el lote: similitudes fijas por pregunta (las que midió
+    `rag.py calibrar` con el modelo real), con el filtro de vigencia y edificio aplicado de verdad.
+    """
+    umbral = UMBRAL_SIMILITUD
+    SIMILITUDES = {"¿Puedo hacer venir al albañil un sábado?": {"REG-TIP-OBRAS": 0.47, "REG-CEI-OBRAS": 0.46},
+                   "¿Se puede tener un perro en el departamento?": {"POL-INQUILINOS": 0.41}}
+
+    def __init__(self):
+        self.corpus = {d["id"]: d for d in cargar_corpus()}
+
+    def buscar(self, consulta, k=3, filtro=None):
+        edificios = filtro["$and"][1]["edificio"]["$in"]
+        candidatos = []
+        for id_, sim in self.SIMILITUDES.get(consulta, {}).items():
+            d = self.corpus[id_]
+            if d["metadatos"]["edificio"] in edificios and d["metadatos"]["vigente"]:
+                candidatos.append({"id": id_, "texto": d["descripcion_semantica"], "titulo": d["titulo"],
+                                   **d["metadatos"], "similitud": sim, "supera_umbral": sim >= self.umbral})
+        return candidatos[:k]
+
+
+@pytest.mark.parametrize("caso", LOTE, ids=[c["tipo"] for c in LOTE])
+def test_cada_caso_del_lote_termina_en_su_estado_esperado(caso, registro):
+    decision = caso["decision_humana"]
+    r = correr(caso["mensaje"], caso["telefono"], caso["simulacion"], registro, BaseFija(),
+               aprobar if decision == "aprobar" else rechazar)
+    assert r["estado"] == caso["estado_esperado"], r["motivo"]
