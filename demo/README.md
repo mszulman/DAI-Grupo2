@@ -23,7 +23,7 @@ Se abre sola en el navegador (`http://localhost:8501`). Para cortarla: `Ctrl+C` 
 |---|---|---|
 | 🏠 Inicio | — | Diagrama del sistema completo e historial de lo que probaste en la sesión |
 | 1 · Extractor | `procesar_mensaje` (Entrega 2) | El pipeline recepción → emergencias → padrón → LLM → JSON → Pydantic → reglas, marcando **dónde se detuvo** y con qué tipo de error |
-| 2 · Workflow | `workflow_reclamo` (Entrega 3, A y B) | El mapa de los 11 pasos con el recorrido en verde, un control para **verlo paso a paso**, el estado final contra el esperado, la respuesta al vecino y la traza |
+| 2 · Workflow | `workflow_reclamo` (Entrega 3, A y B) | El mapa de los 11 pasos con el recorrido en verde, una **animación automática** paso a paso (con pausa configurable, repetir y saltar al final), el estado final contra el esperado, la respuesta al vecino y la traza |
 | 3 · RAG | `buscar` y `responder_consulta` (Entrega 3, B) | Similitud de cada fragmento contra el **umbral** (gráfico), efecto del filtro por edificio y vigencia, y la respuesta **con y sin grounding** lado a lado |
 | 4 · Agente | El grafo de LangGraph (Entrega 3, C) | El grafo con el recorrido, la **pausa antes del actuador** con botones Aprobar / Rechazar, la conversación mensaje por mensaje y la traza |
 | 📋 Registro y padrón | — | Los reclamos en memoria (🆕 los creados en la sesión) y el padrón de vecinos |

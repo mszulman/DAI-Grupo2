@@ -301,7 +301,7 @@ with pestanas[2]:
                 ss["wf-res"] = workflow_reclamo(mensaje, vecinos()[vecino], ss.registro, sim if simular else None,
                                                 version_prompt, fecha)
                 ss["wf-nuevos"] = sorted({r["numero"] for r in ss.registro._reclamos} - antes)
-                ss["wf-anim"] = len(ss["wf-res"]["traza"])
+                ss["wf-anim"], ss["wf-play"] = 1, True       # arranca la animación desde el paso 1
             except Exception as e:
                 ss["wf-res"] = None
                 st.exception(e)
@@ -309,31 +309,57 @@ with pestanas[2]:
             registrar_en_historial("Workflow", mensaje, ss["wf-res"]["estado"])
     res = ss.get("wf-res")
     if res:
-        traza = res["traza"]
-        mapa, detalle = st.columns([2, 3])
-        with mapa:
-            if not 1 <= ss.get("wf-anim", 0) <= len(traza):
-                ss["wf-anim"] = len(traza)
-            paso = st.slider("Ver el recorrido paso a paso", 1, max(len(traza), 2), key="wf-anim",
-                             help="Mové el control para ver en qué paso estaba el workflow en cada momento.")
-            st.graphviz_chart(diagramas.diagrama_workflow(traza, res["estado"], paso), width="stretch")
-        with detalle:
-            chips_estado(res["estado"])
-            if ss.get("wf-esperado"):
-                ok = res["estado"] == ss["wf-esperado"]
-                st.write(f"Estado esperado en el lote: **{ss['wf-esperado']}** {'✅' if ok else '❌'}")
-            if res.get("motivo"):
-                st.write(f"**Motivo:** {res['motivo']}")
-            respuesta_al_vecino(res["respuesta"]["texto"], res["respuesta"]["origen"])
-            if ss.get("wf-nuevos"):
-                st.info(f"Se creó el reclamo N° {', '.join(ss['wf-nuevos'])} en el registro (pestaña Registro).")
-            if res.get("reclamo"):
-                with st.expander("Reclamo afectado"):
-                    st.json(res["reclamo"])
-            if res.get("rag"):
-                with st.expander("Lo que recuperó el RAG"):
-                    st.json(res["rag"])
-            tabla_traza(traza[:paso])
+        n = len(res["traza"])
+        c1, c2, c3 = st.columns([1, 1, 2])
+        with c1:
+            if st.button("🔁 Repetir el recorrido", key="wf-repetir", width="stretch"):
+                ss["wf-anim"], ss["wf-play"] = 1, True
+        with c2:
+            if st.button("⏭️ Ver el final", key="wf-saltar", width="stretch"):
+                ss["wf-anim"], ss["wf-play"] = n, False
+        with c3:
+            st.select_slider("Pausa entre pasos (segundos)", [0.5, 1.0, 1.5, 2.0, 3.0], value=1.0, key="wf-vel")
+
+        # El fragmento se re-ejecuta solo cada `wf-vel` segundos mientras se anima; al llegar al último paso
+        # se apaga el temporizador (rerun de la app sin run_every).
+        @st.fragment(run_every=ss["wf-vel"] if ss.get("wf-play") else None)
+        def recorrido_workflow():
+            traza = res["traza"]
+            paso = min(max(ss.get("wf-anim", n), 1), n)
+            terminado = paso >= n
+            mapa, detalle = st.columns([2, 3])
+            with mapa:
+                actual = traza[paso - 1]
+                st.progress(paso / n, text=f"Paso {paso} de {n} · {actual['paso']} · {actual['nombre']}")
+                st.graphviz_chart(diagramas.diagrama_workflow(traza, res["estado"], paso), width="stretch")
+            with detalle:
+                if not terminado:
+                    st.info(f"▶️ Recorriendo el workflow... ahora en **{actual['nombre']}**: {actual['resultado']}")
+                else:
+                    chips_estado(res["estado"])
+                    if ss.get("wf-esperado"):
+                        ok = res["estado"] == ss["wf-esperado"]
+                        st.write(f"Estado esperado en el lote: **{ss['wf-esperado']}** {'✅' if ok else '❌'}")
+                    if res.get("motivo"):
+                        st.write(f"**Motivo:** {res['motivo']}")
+                    respuesta_al_vecino(res["respuesta"]["texto"], res["respuesta"]["origen"])
+                    if ss.get("wf-nuevos"):
+                        st.info(f"Se creó el reclamo N° {', '.join(ss['wf-nuevos'])} en el registro (pestaña Registro).")
+                    if res.get("reclamo"):
+                        with st.expander("Reclamo afectado"):
+                            st.json(res["reclamo"])
+                    if res.get("rag"):
+                        with st.expander("Lo que recuperó el RAG"):
+                            st.json(res["rag"])
+                tabla_traza(traza[:paso])
+            if ss.get("wf-play"):
+                if terminado:
+                    ss["wf-play"] = False
+                    st.rerun()                      # apaga el temporizador
+                else:
+                    ss["wf-anim"] = paso + 1        # el próximo tick muestra el paso siguiente
+
+        recorrido_workflow()
 
 
 # ═══ 3 · RAG ════════════════════════════════════════════════════════════════
