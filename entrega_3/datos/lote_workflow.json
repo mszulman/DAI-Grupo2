@@ -102,5 +102,13 @@
     "observar": "El corpus no habla de mascotas: ningún fragmento tiene que superar el umbral y el LLM no se llama. No inventa: deriva.",
     "estado_esperado": "DERIVADO",
     "simulacion": "{\"intencion\": \"CONSULTA_REGLAMENTO\", \"edificio_mencionado\": null, \"unidad_mencionada\": null, \"rubro\": null, \"ubicacion\": null, \"descripcion_problema\": null, \"numero_reclamo_mencionado\": null}"
+  },
+  {
+    "tipo": "Dos pedidos",
+    "telefono": "+54 9 11 5555-0101",
+    "mensaje": "Se rompió el portero eléctrico del edificio, no suena el timbre. Y otra cosa: ¿qué pasó con lo de la filtración del baño?",
+    "observar": "Trae dos pedidos. El workflow procesa uno (NUEVO_RECLAMO, el de mayor riesgo) y, como el extractor marca otro_pedido, la respuesta le pide al vecino que mande el otro aparte. El aviso lo agrega el código, no el LLM.",
+    "estado_esperado": "RECLAMO_REGISTRADO",
+    "simulacion": "{\"intencion\": \"NUEVO_RECLAMO\", \"edificio_mencionado\": null, \"unidad_mencionada\": null, \"rubro\": \"electricidad\", \"ubicacion\": \"espacio_comun\", \"descripcion_problema\": \"El portero eléctrico del edificio no funciona\", \"numero_reclamo_mencionado\": null, \"otro_pedido\": true}"
   }
 ]

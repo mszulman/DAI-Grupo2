@@ -118,8 +118,9 @@ with st.sidebar:
     for modulo in MODULOS_CON_PROVEEDOR:
         modulo.detectar_proveedor = (lambda: None) if simular else DETECTAR_ORIGINAL
 
-    version_prompt = st.radio("Prompt de extracción", ["v2", "v1"], horizontal=True,
-                              help="v2 suma la intención CONSULTA_REGLAMENTO (Parte B). v1 es el de la Entrega 2.")
+    version_prompt = st.radio("Prompt de extracción", ["v3", "v2", "v1"], horizontal=True,
+                              help="v3 suma otro_pedido (devolución de la Entrega 2). v2 suma la intención "
+                                   "CONSULTA_REGLAMENTO (Parte B). v1 es el de la Entrega 2.")
 
     st.divider()
     st.subheader("📚 RAG")
@@ -217,7 +218,7 @@ registro de reclamos es compartido entre pestañas: si registrás un reclamo en 
 
 PLANTILLA_SIMULACION = json.dumps({"intencion": "NUEVO_RECLAMO", "edificio_mencionado": None, "unidad_mencionada": None,
                                    "rubro": "agua", "ubicacion": "unidad", "descripcion_problema": "Describí el problema",
-                                   "numero_reclamo_mencionado": None}, ensure_ascii=False, indent=1)
+                                   "numero_reclamo_mencionado": None, "otro_pedido": False}, ensure_ascii=False, indent=1)
 
 
 ss.setdefault("ex-sim", PLANTILLA_SIMULACION)

@@ -27,7 +27,7 @@ from .contrato import ExtraccionReclamo
 from .llm import describir_error_http, llamar_con_reintentos
 from .reglas import RESPUESTA_EMERGENCIA, detectar_emergencia, identificar_remitente, resolver_unidad
 
-PROMPT_VERSION = "v2"   # v2 suma CONSULTA_REGLAMENTO (Parte B); v1 queda para comparar
+PROMPT_VERSION = "v3"   # v2 suma CONSULTA_REGLAMENTO (Parte B); v3, otro_pedido (devolución E2)
 
 # Acción determinista y riesgo por intención (Matriz de la Entrega 1, B.4).
 # El LLM nunca elige la acción: la elige esta tabla. Se ejecutan en la Entrega 3.

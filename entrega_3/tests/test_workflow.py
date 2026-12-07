@@ -13,7 +13,7 @@ from ombu.config import RAIZ_PROYECTO
 from ombu.rag import SIN_INFORMACION
 from ombu.registro import RegistroReclamos
 from ombu.reglas import edificios_del_vecino, identificar_remitente
-from ombu.workflow import workflow_reclamo
+from ombu.workflow import AVISO_OTRO_PEDIDO, workflow_reclamo
 
 LOTE = json.loads((RAIZ_PROYECTO / "datos" / "lote_workflow.json").read_text(encoding="utf-8"))
 
@@ -189,3 +189,25 @@ def test_edificios_del_vecino_salen_del_padron():
     assert edificios_del_vecino({"edificio_mencionado": "Ceibo"}, dos) == ["CEI0880"]
     assert edificios_del_vecino({"edificio_mencionado": "Rivadavia 5000"}, dos) == ["TIP1450", "CEI0880"]
 
+
+
+# ── Un mensaje con dos pedidos (devolución de la Entrega 2) ─────────────────
+
+def test_si_trae_otro_pedido_la_respuesta_le_pide_que_lo_mande_aparte(registro):
+    r = correr(LOTE[13], registro)
+    assert r["estado"] == "RECLAMO_REGISTRADO"
+    assert r["respuesta"]["texto"].endswith(AVISO_OTRO_PEDIDO)      # lo agrega el código, no el LLM
+    assert any(p["nombre"] == "Aviso de otro pedido" for p in r["traza"])
+
+
+def test_con_un_solo_pedido_no_hay_aviso(registro):
+    r = correr(LOTE[0], registro)
+    assert AVISO_OTRO_PEDIDO not in r["respuesta"]["texto"]
+
+
+def test_si_lo_revisa_una_persona_no_hace_falta_el_aviso(registro):
+    # Reclamo ajeno + otro pedido: la respuesta es la fija de revisión humana, sin el aviso.
+    sim = json.loads(LOTE[4]["simulacion"]) | {"otro_pedido": True}
+    r = workflow_reclamo(LOTE[4]["mensaje"], LOTE[4]["telefono"], registro, json.dumps(sim), fecha="2026-11-24",
+                         base=BaseFalsa())
+    assert r["estado"] == "REVISION_HUMANA" and AVISO_OTRO_PEDIDO not in r["respuesta"]["texto"]

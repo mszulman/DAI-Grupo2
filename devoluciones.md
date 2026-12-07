@@ -17,7 +17,7 @@ Cada punto de las devoluciones, qué cambiamos y dónde verlo.
 |---|---|---|---|
 | 2.1 | Poner a prueba las fronteras que justifican el few-shot | Pendiente | — |
 | 2.2 | Emergencias: sumar "adentro del ascensor", "no puede salir" al filtro, y armar un set solo de emergencias (criterio: 100 % escaladas, sin falsos negativos) | Ver [Emergencias](#emergencias-devoluciones-11-13-y-22) | `datos/lote_emergencias.json`, `tests/test_emergencias.py`, `emergencias.py` |
-| 2.3 | Una sola intención por mensaje: el vecino no se entera de que su segundo pedido no se procesó | Pendiente | — |
+| 2.3 | Una sola intención por mensaje: el vecino no se entera de que su segundo pedido no se procesó | Ver [Dos pedidos en un mensaje](#dos-pedidos-en-un-mensaje-devolución-23) | `ombu/contrato.py`, `prompts/extraccion_v3.txt`, `ombu/workflow.py` |
 
 ---
 
@@ -62,6 +62,33 @@ Todo está en `entrega_3/`.
 cd entrega_3
 python emergencias.py          # necesita la API key
 python agente.py --caso 9      # la segunda red del agente, con el LLM real
+```
+
+**Resultado con el LLM real:** pendiente de la corrida.
+
+---
+
+## Dos pedidos en un mensaje (devolución 2.3)
+
+El workflow sigue procesando **una** intención por mensaje: la de mayor riesgo, porque ante la duda el error va en la dirección segura. Lo que cambia es que **el vecino se entera** de que su otro pedido no se procesó. Todo está en `entrega_3/`.
+
+- **Contrato:** campo nuevo `otro_pedido: bool` ([ombu/contrato.py](entrega_3/ombu/contrato.py)). Tiene default `false`, así que las extracciones de los prompts v1 y v2 siguen cumpliendo el contrato.
+- **Prompt [extraccion_v3](entrega_3/prompts/extraccion_v3.txt):**
+  - Define el campo: otro problema, otra pregunta o una consulta del reglamento cuentan como otro pedido; un saludo o un detalle del mismo problema, no.
+  - Suma un ejemplo con dos pedidos.
+- **Workflow ([ombu/workflow.py](entrega_3/ombu/workflow.py)):**
+  - Si el extractor marca `otro_pedido`, **el código** agrega al final de la respuesta, después de validarla: *"Tu mensaje traía otro pedido más. Para no mezclarlos, mandalo en un mensaje aparte y lo atendemos por separado."*
+  - No lo redacta el LLM, así que no hay nada que validar.
+  - Queda como un paso más en la traza ("Aviso de otro pedido").
+- **Cuándo no va el aviso:**
+  - En una emergencia, que lleva solo la respuesta fija de seguridad.
+  - En `REVISION_HUMANA` y `DERIVADO`, porque ahí una persona lee el mensaje completo.
+- **Para mensajes con varios pedidos, el agente de la Parte C sigue siendo la mejor herramienta:** resuelve todos antes de responder (caso 1 de su lote).
+- **Lote:** caso 14 de [datos/lote_workflow.json](entrega_3/datos/lote_workflow.json): *"Se rompió el portero eléctrico del edificio… Y otra cosa: ¿qué pasó con lo de la filtración del baño?"*. Tiene sus tests en [tests/test_workflow.py](entrega_3/tests/test_workflow.py).
+
+```bash
+cd entrega_3
+python workflow.py --caso 14   # con la API key: ¿el LLM marca otro_pedido?
 ```
 
 **Resultado con el LLM real:** pendiente de la corrida.

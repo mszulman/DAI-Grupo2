@@ -14,7 +14,7 @@ Desde esta carpeta (`entrega_3/`):
 pip install -r requirements.txt
 cp .env.example .env      # completar GEMINI_API_KEY (sin key corre en modo simulación)
 
-python workflow.py             # los 13 casos del lote (11 a 13: consultas con RAG), con la traza
+python workflow.py             # los 14 casos del lote (11 a 13: consultas con RAG), con la traza
 python workflow.py --caso 5    # un solo caso
 python -m pytest               # pruebas sin API y sin descargar el modelo de embeddings
 ```
@@ -71,7 +71,8 @@ entrega_3/
 │   └── agente.py             ← Parte C: el grafo de LangGraph (filtro, agente, sensores, aprobación, emergencia, límite, validar)
 ├── prompts/
 │   ├── extraccion_v1.txt     ← el mismo prompt de la Entrega 2
-│   ├── extraccion_v2.txt     ← + CONSULTA_REGLAMENTO (Parte B); es el que se usa
+│   ├── extraccion_v2.txt     ← + CONSULTA_REGLAMENTO (Parte B)
+│   ├── extraccion_v3.txt     ← + otro_pedido (devolución de la Entrega 2); es el que se usa
 │   ├── redaccion_v1.txt      ← paso 9: "comunicá el resultado, no lo cambies"
 │   ├── rag_v1.txt            ← Parte B: "usá ÚNICAMENTE los fragmentos… citá el código"
 │   ├── sin_grounding_v1.txt  ← Parte B: la misma pregunta sin contexto (para comparar)
@@ -80,7 +81,7 @@ entrega_3/
 ├── datos/
 │   ├── padron.json           ← teléfono → unidades (igual que en la Entrega 2)
 │   ├── reclamos.json         ← el registro de reclamos simulado
-│   ├── lote_workflow.json    ← 13 casos, cada uno con su estado esperado
+│   ├── lote_workflow.json    ← 14 casos, cada uno con su estado esperado
 │   ├── preguntas_calibracion.json  ← Parte B: preguntas dentro y fuera del corpus
 │   ├── preguntas_comparacion.json  ← Parte B: las preguntas de B.3
 │   ├── lote_agente.json      ← Parte C: 9 casos, con su estado esperado y la decisión humana

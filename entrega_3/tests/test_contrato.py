@@ -27,6 +27,7 @@ def test_campos_ausentes_quedan_en_null():
     assert r["ok"]
     assert r["extraccion"]["unidad_mencionada"] is None
     assert r["extraccion"]["numero_reclamo_mencionado"] is None
+    assert r["extraccion"]["otro_pedido"] is False       # los prompts v1 y v2 no lo devuelven
 
 
 @pytest.mark.parametrize("texto", [
@@ -48,6 +49,7 @@ def test_texto_que_no_es_json_es_error_de_formato(texto):
     '{"intencion": "NUEVO_RECLAMO", "ubicacion": "afuera"}',               # ubicación inválida
     '{"intencion": "ESTADO_RECLAMO", "numero_reclamo_mencionado": "N° 3021"}',  # número con símbolos
     '["NUEVO_RECLAMO"]',                                                   # JSON pero no es un objeto
+    '{"intencion": "NUEVO_RECLAMO", "otro_pedido": "a veces"}',            # otro_pedido no es booleano
 ])
 def test_json_que_no_cumple_el_contrato_es_error_de_contrato(texto):
     assert validar_respuesta(texto)["error"] == "CONTRATO"

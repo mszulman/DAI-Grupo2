@@ -61,17 +61,31 @@ RESPUESTAS_FIJAS = {
 }
 
 
+# Devolución de la Entrega 2: el workflow procesa UNA intención por mensaje (la de mayor riesgo) y el
+# otro pedido se perdía sin que el vecino se enterara. Si el extractor marca otro_pedido, el código (no el
+# LLM) agrega este aviso a la respuesta, después de validarla.
+AVISO_OTRO_PEDIDO = ("Tu mensaje traía otro pedido más. Para no mezclarlos, mandalo en un mensaje aparte "
+                     "y lo atendemos por separado.")
+# En estos estados el aviso no va: una emergencia lleva solo la respuesta fija de seguridad, y en los
+# otros dos una persona lee el mensaje completo.
+SIN_AVISO = {"EMERGENCIA_ESCALADA", "REVISION_HUMANA", "DERIVADO"}
+
+
 class Traza:
     """Registro de qué pasó en cada paso. Sirve para depurar y para la prueba de falla (A.3)."""
 
     def __init__(self):
         self.pasos: list[dict] = []
+        self.otro_pedido = False      # lo marca el extractor (prompt v3)
 
     def registrar(self, paso: str, tipo: str, nombre: str, resultado: str) -> None:
         self.pasos.append({"paso": paso, "tipo": tipo, "nombre": nombre, "resultado": resultado})
 
 
 def _terminar(traza: Traza, estado: str, respuesta: dict, **extra) -> dict:
+    if traza.otro_pedido and estado not in SIN_AVISO:
+        respuesta = {**respuesta, "texto": f"{respuesta['texto']} {AVISO_OTRO_PEDIDO}"}
+        traza.registrar("10", "Regla", "Aviso de otro pedido", "✋ traía otro pedido: se le pide que lo mande aparte")
     traza.registrar("11", "Regla", "Enviar y registrar la interacción", f"estado {estado}")
     return {"estado": estado, "respuesta": respuesta, "traza": traza.pasos, **extra}
 
@@ -131,6 +145,7 @@ def workflow_reclamo(mensaje: str, telefono: str, registro: RegistroReclamos,
             return _revision_humana(traza, "5", f"Falló la interpretación ({r['error']}): {r['detalle']}",
                                     mensaje_original=mensaje)
         if r.get("extraccion"):
+            traza.otro_pedido = r["extraccion"].get("otro_pedido", False)
             traza.registrar("4", "LLM", "Interpretar el mensaje", f"intención = {r['extraccion']['intencion']}")
         if detalle.startswith("AMBIGUA"):
             traza.registrar("5", "Regla", "Validar la unidad", f"✋ {detalle}")
@@ -141,7 +156,9 @@ def workflow_reclamo(mensaje: str, telefono: str, registro: RegistroReclamos,
         return _revision_humana(traza, paso, detalle, mensaje_original=mensaje)
 
     datos = r["extraccion"]
-    traza.registrar("4", "LLM", "Interpretar el mensaje", f"intención = {datos['intencion']}")
+    traza.otro_pedido = datos.get("otro_pedido", False)
+    otro = " · ✋ trae otro pedido" if traza.otro_pedido else ""
+    traza.registrar("4", "LLM", "Interpretar el mensaje", f"intención = {datos['intencion']}{otro}")
     traza.registrar("5", "Regla", "Validar contrato y unidad", f"✅ {r.get('uf', {}).get('uf_id', 'no hace falta')}")
 
     # ── Enrutamiento [Regla]: el CÓDIGO decide el camino según la intención ───────

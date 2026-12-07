@@ -8,7 +8,7 @@ Corre el lote (datos/lote_workflow.json) por el workflow (ombu/workflow.py) y mu
 Además guarda la corrida completa en salidas/ (evidencia para el informe).
 
 Uso (desde la carpeta entrega_3/):
-    python workflow.py               → los 13 casos (11 a 13: consultas de reglamento con RAG)
+    python workflow.py               → los 14 casos (11 a 13: consultas de reglamento con RAG)
     python workflow.py --caso 5      → solo un caso
     python workflow.py --sin-guardar → no escribe en salidas/
 """
@@ -90,7 +90,7 @@ def guardar(registros: list[dict]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Corre el lote del workflow de la Entrega 3.")
-    parser.add_argument("--caso", type=int, help="correr solo un caso (1 a 13)")
+    parser.add_argument("--caso", type=int, help="correr solo un caso (1 a 14)")
     parser.add_argument("--sin-guardar", action="store_true", help="no guardar la corrida en salidas/")
     args = parser.parse_args()
 

@@ -44,3 +44,6 @@ class ExtraccionReclamo(BaseModel):
     descripcion_problema: Optional[str] = Field(default=None, max_length=200)
     # Solo dígitos: el código lo busca en la base sin limpiar "N°" ni "#".
     numero_reclamo_mencionado: Optional[str] = Field(default=None, pattern=r"^\d+$")
+    # Prompt v3 (devolución de la Entrega 2): el mensaje traía otro pedido además del elegido. Con default
+    # False, las extracciones de los prompts v1 y v2 (que no lo devuelven) siguen cumpliendo el contrato.
+    otro_pedido: bool = False
