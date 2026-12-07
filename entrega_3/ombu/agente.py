@@ -130,7 +130,7 @@ def crear_modelo(guion: Optional[list] = None) -> tuple[BaseChatModel, str]:
         return ChatGoogleGenerativeAI(model=modelo, temperature=0, google_api_key=key), f"LLM ({nombre})"
     from langchain_openai import ChatOpenAI                          # OpenAI y Groq usan el mismo formato
     base_url = "https://api.groq.com/openai/v1" if nombre == "groq" else None
-    return ChatOpenAI(model=modelo, temperature=0, api_key=key, base_url=base_url, max_retries=2,
+    return ChatOpenAI(model=modelo, temperature=0, api_key=key, base_url=base_url, max_retries=5,
                       default_headers={"User-Agent": "DAI-Grupo2/1.0"}), f"LLM ({nombre})"
 
 

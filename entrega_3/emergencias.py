@@ -89,6 +89,12 @@ def imprimir(filas: list[dict]) -> dict:
     return metricas
 
 
+def avisar_errores(cantidad: int) -> None:
+    if cantidad:
+        print(f"\n⚠️  {cantidad} llamada(s) terminaron en ERROR (límite de uso o servidor saturado). Esta corrida")
+        print("    no sirve como evidencia: subí PAUSA_SEGUNDOS (por ejemplo, $env:PAUSA_SEGUNDOS=20) y volvé a correrla.")
+
+
 def guardar(filas: list[dict], metricas: dict) -> None:
     proveedor = detectar_proveedor() if any(f["llm"] for f in filas) else None
     datos = {"fecha": datetime.now().isoformat(timespec="seconds"),
@@ -109,5 +115,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     filas = correr(con_llm=not args.solo_filtro)
     metricas = imprimir(filas)
+    avisar_errores(sum(str(f["llm"]).startswith("ERROR") for f in filas))
     if not args.sin_guardar:
         guardar(filas, metricas)

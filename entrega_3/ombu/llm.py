@@ -15,8 +15,9 @@ import urllib.request
 
 from .config import SSL_CONTEXT
 
-REINTENTOS = 3
+REINTENTOS = int(os.getenv("REINTENTOS", "5"))
 CODIGOS_REINTENTABLES = (429, 503)  # 429: límite de uso · 503: servidor saturado
+ESPERA_MAXIMA = 90                  # segundos: más que eso, mejor cortar y reintentar más tarde
 
 
 # Qué hacer ante cada error HTTP. Se muestra junto con el mensaje del proveedor (que nunca trae la key).
@@ -126,10 +127,20 @@ def llamar_modelo(system: str, usuario: str, proveedor: str, api_key: str,
     raise ValueError(f"Proveedor desconocido: {proveedor}")
 
 
+def _espera(e: urllib.error.HTTPError, intento: int) -> float:
+    """Segundos a esperar antes del próximo intento."""
+    try:
+        pedida = float((e.headers or {}).get("Retry-After", ""))
+    except ValueError:
+        pedida = 0
+    return min(max(pedida, 5 * 2 ** (intento - 1)), ESPERA_MAXIMA)
+
+
 def llamar_con_reintentos(system: str, usuario: str, proveedor: str, api_key: str,
                           json_mode: bool = True, temperatura: float = 0) -> str:
     """
-    Un error de comunicación transitorio (503, 429) se reintenta con espera creciente (2s, 4s).
+    Un error de comunicación transitorio (503, 429) se reintenta: espera lo que pide el proveedor en el
+    header Retry-After (Groq lo manda con el 429 de límite por minuto) o, si no lo manda, 5s, 10s, 20s...
     Una key inválida (401/403) o un pedido mal armado (400) NO se reintenta: fallaría igual.
     """
     for intento in range(1, REINTENTOS + 1):
@@ -137,8 +148,8 @@ def llamar_con_reintentos(system: str, usuario: str, proveedor: str, api_key: st
             return llamar_modelo(system, usuario, proveedor, api_key, json_mode, temperatura)
         except urllib.error.HTTPError as e:
             if e.code in CODIGOS_REINTENTABLES and intento < REINTENTOS:
-                espera = 2 ** intento
-                print(f"  ⏳ HTTP {e.code} (intento {intento}/{REINTENTOS}). Reintento en {espera}s...")
+                espera = _espera(e, intento)
+                print(f"  ⏳ HTTP {e.code} (intento {intento}/{REINTENTOS}). Reintento en {espera:.0f}s...")
                 time.sleep(espera)
                 continue
             raise

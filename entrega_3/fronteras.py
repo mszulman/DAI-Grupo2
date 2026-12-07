@@ -89,6 +89,12 @@ def imprimir(filas: list[dict], repeticiones: int) -> dict:
     return metricas
 
 
+def avisar_errores(cantidad: int) -> None:
+    if cantidad:
+        print(f"\n⚠️  {cantidad} llamada(s) terminaron en ERROR (límite de uso o servidor saturado). Esta corrida")
+        print("    no sirve como evidencia: subí PAUSA_SEGUNDOS (por ejemplo, $env:PAUSA_SEGUNDOS=20) y volvé a correrla.")
+
+
 def guardar(filas: list[dict], metricas: dict, proveedor: tuple[str, str], repeticiones: int) -> None:
     datos = {"fecha": datetime.now().isoformat(timespec="seconds"), "proveedor": proveedor[0],
              "modelo": modelo_configurado(proveedor[0]), "prompts": list(PROMPTS),
@@ -110,5 +116,7 @@ if __name__ == "__main__":
         raise SystemExit("⚠️  fronteras.py necesita una API key en el .env: comparar prompts en simulación no mide nada.")
     filas = correr(proveedor, args.repeticiones)
     metricas = imprimir(filas, args.repeticiones)
+    avisar_errores(sum(x["intencion"].startswith("ERROR") for f in filas for r in f["resultados"].values()
+                       for x in r["corridas"]))
     if not args.sin_guardar:
         guardar(filas, metricas, proveedor, args.repeticiones)
