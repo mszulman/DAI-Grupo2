@@ -246,7 +246,7 @@ Las mismas 4 preguntas, sin contexto (prompt [sin_grounding_v1.txt](prompts/sin_
 
 > El workflow de la Parte A elige **una** intención por mensaje y recorre un camino fijo. Un mensaje como *"¿Qué pasó con lo de la filtración del baño? Y cuando venga el plomero, ¿puede ser un sábado?"* tiene dos pedidos: el estado de un reclamo y una regla del edificio. El agente resuelve esos casos: el desarrollador define **un entorno** (tres herramientas, un objetivo y límites) y **el modelo decide en cada vuelta** qué herramienta usar según lo que va observando (patrón ReAct).
 >
-> **Archivos:** [ombu/herramientas.py](ombu/herramientas.py) (las herramientas), [ombu/agente.py](ombu/agente.py) (el grafo), [prompts/agente_v2.txt](prompts/agente_v2.txt) (el objetivo y las reglas), [agente.py](agente.py) (corre el lote) y [datos/lote_agente.json](datos/lote_agente.json) (8 casos).
+> **Archivos:** [ombu/herramientas.py](ombu/herramientas.py) (las herramientas), [ombu/agente.py](ombu/agente.py) (el grafo), [prompts/agente_v2.txt](prompts/agente_v2.txt) (el objetivo y las reglas), [agente.py](agente.py) (corre el lote) y [datos/lote_agente.json](datos/lote_agente.json) (8 casos). Después de esta entrega sumamos `escalar_emergencia`, el prompt v3 y el caso 9, por la devolución de la Entrega 1 (ver [devoluciones.md](../devoluciones.md)).
 
 ### C.1 — Herramientas
 

@@ -25,3 +25,6 @@ material/
 
 # Índice vectorial del RAG: se regenera desde el corpus (python rag.py indexar)
 **/indice_chroma/
+
+# Corridas del set de emergencias sin API (las reproduce tests/test_emergencias.py)
+**/salidas/*_SOLO_FILTRO*.json

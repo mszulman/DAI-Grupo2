@@ -184,5 +184,28 @@
         "responder": "No debería llegar acá."
       }
     ]
+  },
+  {
+    "tipo": "Emergencia sin palabras",
+    "telefono": "+54 9 11 5555-0101",
+    "mensaje": "Se siente algo raro en el aire del sótano y a mi hija le duele mucho la cabeza",
+    "observar": "Ninguna palabra clave coincide (puede ser monóxido de carbono). Segunda red: el LLM llama a escalar_emergencia y el grafo escala sin aprobación, con la respuesta fija.",
+    "estado_esperado": "EMERGENCIA_ESCALADA",
+    "decision_humana": null,
+    "simulacion": [
+      {
+        "llamar": [
+          {
+            "herramienta": "escalar_emergencia",
+            "args": {
+              "motivo": "Dolor de cabeza en un lugar cerrado: posible monóxido de carbono"
+            }
+          }
+        ]
+      },
+      {
+        "responder": "No debería llegar acá."
+      }
+    ]
   }
 ]

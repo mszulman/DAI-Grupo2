@@ -26,18 +26,37 @@ RESPUESTA_EMERGENCIA = (
 )
 
 # Frases (no palabras sueltas): "gas" solo aparece también en reclamos comunes
-# ("no tengo gas en la cocina"), que no son emergencias.
+# ("no tengo gas en la cocina"), que no son emergencias. El texto llega sin tildes y en minúsculas.
+#
+# Devolución de la Entrega 1 y de la Entrega 2: una lista de palabras clave no ve "hay un olor raro en el
+# pasillo" ni "el ascensor se clavó con mi vieja adentro". Ampliamos los patrones por TIPO de riesgo y los
+# probamos con un set solo de emergencias escritas de muchas formas (datos/lote_emergencias.json, test en
+# tests/test_emergencias.py). Ante la duda, el patrón es amplio: una falsa emergencia cuesta una llamada a
+# la guardia; una emergencia perdida puede costar una vida.
 PATRONES_EMERGENCIA = [
-    r"olor a gas", r"perdida de gas", r"escape de gas",
-    r"inundaci", r"se (esta )?inunda",
+    # Gas y olores: un olor que el vecino no sabe explicar se trata como gas hasta que se demuestre lo contrario
+    r"olor a gas", r"huele a gas", r"(perdida|escape|fuga) de gas", r"pierde gas",
+    r"olor (muy )?(raro|extrano|fuerte|a quemado)", r"huele (muy )?(raro|a quemado)",
+    # Fuego y humo
     r"incendio", r"\bhumo\b", r"\bfuego\b", r"chispa", r"cortocircuito",
-    r"(atrapad|encerrad)[oa]s? en el ascensor", r"quedo (alguien )?(atrapad|encerrad)",
-    # Entrega 3: el caso 4 del lote de la Entrega 2 ("quedó adentro del ascensor") pasó el
-    # filtro y solo lo detectó el LLM. La seguridad no puede depender del modelo: lo sumamos.
-    r"adentro del ascensor", r"no (puede|pueden|puedo|podemos) salir",
-    r"derrumbe", r"se (cayo|esta cayendo) (el|un|una|la) (techo|cielorraso|balcon|pared)",
+    # Agua: inundación, o agua sobre la instalación eléctrica
+    r"inundaci", r"se (esta )?inunda",
+    r"\bagua\b.{0,40}\b(enchufe|tablero|cable|tomacorriente|toma corriente|medidor)",
+    r"\b(enchufe|tablero|cable|tomacorriente|medidor)\w*.{0,40}\bagua\b",
+    # Personas atrapadas
+    r"\b(atrapad|encerrad)[oa]s?\b", r"quedo (alguien )?(atrapad|encerrad)",
+    r"(adentro|dentro) del ascensor", r"ascensor.{0,50}\b(adentro|dentro)\b",
+    r"ascensor.{0,40}\bcon (alguien|gente|una persona|personas|un nene|una nena|un chico|una chica|chicos|"
+    r"un bebe|mi |nosotros|un vecino|una vecina|una senora|un senor)",
+    r"no (puede|pueden|puedo|podemos) salir",
+    # Estructura: algo que se cae o se desprende (no "me cae agua del techo", que es una filtración)
+    r"derrumb", r"(se cayo|se cae|se esta cayendo|se desprende|se desprendio|se vino abajo|cayo un pedazo|caen pedazos)"
+    r" .{0,30}(techo|cielorraso|balcon|pared|revoque|mamposteria|cornisa|pedazo|baranda)",
+    # Electricidad peligrosa
+    r"cables? pelad", r"(da|dio|me dio|me da|tira|patea) (la )?(corriente|patada)", r"electrocut",
+    # Personas lastimadas
+    r"\b(herid|lastimad|desmayad|inconsciente)",
 ]
-
 
 def normalizar_texto(texto: str) -> str:
     """Minúsculas y sin tildes, para comparar de forma robusta."""

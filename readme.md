@@ -20,6 +20,10 @@ TP Integrador — Microcredencial #2: Diseño de Aplicaciones Inteligentes (Inst
 | [Entrega 3](entrega_3/informe.md) | Workflow encadenado + RAG + agente | Completa (Partes A, B y C; Hitos 1 y 2) |
 | Entrega 4 | Integración, guardrails y ficha de riesgos | — |
 
+## Devoluciones
+
+Cómo tomamos cada punto de las devoluciones de la cátedra: [devoluciones.md](devoluciones.md).
+
 ## Demo visual
 
 Una app local para probar el extractor, el workflow, el RAG y el agente y ver el recorrido de cada mensaje: ver [demo/README.md](demo/README.md).

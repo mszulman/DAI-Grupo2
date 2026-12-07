@@ -12,6 +12,7 @@ from ombu.agente import MAX_ITERACIONES, ModeloGuionado, correr_agente, crear_ag
 from ombu.base_conocimiento import UMBRAL_SIMILITUD, BaseConocimiento, cargar_corpus
 from ombu.config import RAIZ_PROYECTO
 from ombu.registro import RegistroReclamos
+from ombu.reglas import RESPUESTA_EMERGENCIA
 
 TIPAS_4B = "+54 9 11 5555-0101"
 CEIBO_1D = "+54 9 11 5555-0303"
@@ -91,6 +92,22 @@ def test_si_la_persona_rechaza_no_se_registra_nada(registro, base):
 def test_la_emergencia_se_escala_sin_llamar_al_llm(registro, base):
     r = correr("Hay olor a gas en el palier", TIPAS_4B, [{"llamar": [CERRADURA]}], registro, base)
     assert r["estado"] == "EMERGENCIA_ESCALADA" and "LLM" not in tipos(r)
+
+
+def test_segunda_red_si_el_llm_ve_una_emergencia_que_el_filtro_no_vio_se_escala(registro, base):
+    # Devolución de la Entrega 1: escalar si la detecta la regla O el modelo.
+    mensaje = "Se siente algo raro en el aire del sótano y a mi hija le duele mucho la cabeza"
+    escalar = {"herramienta": "escalar_emergencia", "args": {"motivo": "posible monóxido"}}
+    r = correr(mensaje, TIPAS_4B, [{"llamar": [escalar]}, {"responder": "no debería llegar"}], registro, base)
+    assert r["estado"] == "EMERGENCIA_ESCALADA" and "Detectada por el LLM" in r["motivo"]
+    assert "Humano" not in tipos(r)                        # no espera una aprobación
+    assert r["respuesta"]["texto"] == RESPUESTA_EMERGENCIA  # respuesta fija, no la redacta el LLM
+
+
+def test_escalar_gana_aunque_el_llm_pida_tambien_un_actuador(registro, base):
+    escalar = {"herramienta": "escalar_emergencia", "args": {"motivo": "cables pelados"}}
+    r = correr("Hay un problema en la escalera", TIPAS_4B, [{"llamar": [CERRADURA, escalar]}], registro, base)
+    assert r["estado"] == "EMERGENCIA_ESCALADA" and registro.buscar_por_numero("3051") is None
 
 
 def test_telefono_desconocido_no_llega_al_llm(registro, base):

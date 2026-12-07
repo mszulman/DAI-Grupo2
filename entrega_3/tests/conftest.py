@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))   # para importar embeddings_prueba
 
-from ombu import extractor, rag, redactor  # noqa: E402
+from ombu import agente, extractor, rag, redactor  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -17,5 +17,5 @@ def sin_api(monkeypatch):
     Ojo: ningún archivo de pruebas puede definir otro fixture llamado `sin_api`, porque pytest
     usaría ese en lugar de este (así se nos escapó el RAG en test_workflow.py).
     """
-    for modulo in (extractor, redactor, rag):
+    for modulo in (extractor, redactor, rag, agente):
         monkeypatch.setattr(modulo, "detectar_proveedor", lambda: None)

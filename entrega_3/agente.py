@@ -8,7 +8,7 @@ Corre el lote (datos/lote_agente.json) por el agente (ombu/agente.py) y muestra:
 Guarda la corrida en salidas/ (evidencia para el informe).
 
 Uso (desde la carpeta entrega_3/):
-    python agente.py                     → los 8 casos; las aprobaciones salen del lote
+    python agente.py                     → los 9 casos; las aprobaciones salen del lote
     python agente.py --caso 2            → un solo caso
     python agente.py --interactivo       → las aprobaciones las decidís vos por consola
     python agente.py --mensaje "Se rompió el portón" --telefono "+54 9 11 5555-0303"
@@ -117,7 +117,7 @@ def guardar(registros: list[dict]) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Agente de reclamos de la Entrega 3 (Parte C).")
-    parser.add_argument("--caso", type=int, help="correr solo un caso del lote (1 a 8)")
+    parser.add_argument("--caso", type=int, help="correr solo un caso del lote (1 a 9)")
     parser.add_argument("--interactivo", action="store_true", help="aprobar o rechazar los actuadores por consola")
     parser.add_argument("--mensaje", help="un mensaje suelto en lugar del lote (necesita API key)")
     parser.add_argument("--telefono", default="+54 9 11 5555-0101", help="teléfono del vecino para --mensaje")

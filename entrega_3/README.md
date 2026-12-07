@@ -34,11 +34,18 @@ python rag.py comparar                                  # B.3: sin grounding vs.
 Parte C (agente):
 
 ```bash
-python agente.py                     # los 8 casos del lote, con la traza y las pausas para aprobación
+python agente.py                     # los 9 casos del lote, con la traza y las pausas para aprobación
 python agente.py --caso 2            # un solo caso
 python agente.py --interactivo       # las aprobaciones las decidís vos por consola
 python agente.py --mensaje "Se rompió el portón del garaje" --telefono "+54 9 11 5555-0303"
 python agente.py --diagrama          # el grafo en Mermaid, generado por LangGraph
+```
+
+Set de emergencias (devoluciones de las Entregas 1 y 2):
+
+```bash
+python emergencias.py                # cada mensaje por el filtro Y por el LLM, por separado
+python emergencias.py --solo-filtro  # solo el filtro, sin API
 ```
 
 ## Estructura
@@ -48,6 +55,7 @@ entrega_3/
 ├── workflow.py               ← corre el lote del workflow y muestra la traza
 ├── rag.py                    ← Parte B: indexar, buscar, preguntar, calibrar y comparar
 ├── agente.py                 ← Parte C: corre el lote del agente, con las pausas para aprobación
+├── emergencias.py            ← set de emergencias: filtro y LLM medidos por separado
 ├── corpus/
 │   └── reglamento_ombu.json  ← 14 documentos: políticas de Ombú y reglamentos de cada edificio
 ├── ombu/
@@ -59,22 +67,24 @@ entrega_3/
 │   ├── workflow.py           ← la secuencia de pasos y los puntos de control (nuevo)
 │   ├── base_conocimiento.py  ← Parte B: embeddings locales + ChromaDB + filtro híbrido
 │   ├── rag.py                ← Parte B: recuperar → umbral → responder → validar las citas
-│   ├── herramientas.py       ← Parte C: 2 sensores y 1 actuador, atados a las unidades del vecino
-│   └── agente.py             ← Parte C: el grafo de LangGraph (filtro, agente, sensores, aprobación, límite, validar)
+│   ├── herramientas.py       ← Parte C: 2 sensores, 1 actuador y escalar_emergencia, atados al vecino
+│   └── agente.py             ← Parte C: el grafo de LangGraph (filtro, agente, sensores, aprobación, emergencia, límite, validar)
 ├── prompts/
 │   ├── extraccion_v1.txt     ← el mismo prompt de la Entrega 2
 │   ├── extraccion_v2.txt     ← + CONSULTA_REGLAMENTO (Parte B); es el que se usa
 │   ├── redaccion_v1.txt      ← paso 9: "comunicá el resultado, no lo cambies"
 │   ├── rag_v1.txt            ← Parte B: "usá ÚNICAMENTE los fragmentos… citá el código"
 │   ├── sin_grounding_v1.txt  ← Parte B: la misma pregunta sin contexto (para comparar)
-│   └── agente_v1.txt         ← Parte C: el objetivo y las reglas del agente
+│   ├── agente_v1.txt, agente_v2.txt  ← Parte C: el objetivo y las reglas del agente
+│   └── agente_v3.txt         ← + escalar_emergencia (segunda red); es el que se usa
 ├── datos/
 │   ├── padron.json           ← teléfono → unidades (igual que en la Entrega 2)
 │   ├── reclamos.json         ← el registro de reclamos simulado
 │   ├── lote_workflow.json    ← 13 casos, cada uno con su estado esperado
 │   ├── preguntas_calibracion.json  ← Parte B: preguntas dentro y fuera del corpus
 │   ├── preguntas_comparacion.json  ← Parte B: las preguntas de B.3
-│   └── lote_agente.json      ← Parte C: 8 casos, con su estado esperado y la decisión humana
+│   ├── lote_agente.json      ← Parte C: 9 casos, con su estado esperado y la decisión humana
+│   └── lote_emergencias.json ← 22 emergencias escritas de muchas formas + 11 mensajes que no lo son
 └── tests/                    ← contrato, registro, redactor, workflow, RAG, herramientas y agente
 ```
 

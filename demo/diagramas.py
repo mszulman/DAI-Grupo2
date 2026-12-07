@@ -119,6 +119,7 @@ NODOS_AGENTE = [("START", "Mensaje + teléfono", "regla", "oval"), ("filtro", "f
                 ("agente", "agente\\nel LLM decide", "llm", "box"),
                 ("sensores", "sensores\\nreclamos · reglamento", "tool", "box"),
                 ("aprobacion", "aprobacion (pausa)\\ndecide una persona", "humano", "hexagon"),
+                ("emergencia", "emergencia\\nlo vio el LLM", "control", "box"),
                 ("limite", "limite\\n> 5 vueltas", "control", "box"),
                 ("validar", "validar\\nla respuesta", "regla", "box"),
                 ("END", "fin", "ok", "oval")]
@@ -133,6 +134,8 @@ def nodo_de_paso(paso: dict) -> str:
         return "aprobacion"
     if tipo == "LLM":
         return "agente"
+    if nombre.startswith("Escalar"):
+        return "emergencia"
     if nombre.startswith("Límite"):
         return "limite"
     if nombre.startswith("Validar"):
@@ -159,12 +162,13 @@ def diagrama_agente(traza: list[dict] | None, pausado: bool = False, estado: str
     aristas = [("START", "filtro", ""), ("filtro", "agente", ""), ("filtro", "END", "emergencia"),
                ("agente", "sensores", "solo sensores"), ("sensores", "agente", ""),
                ("agente", "aprobacion", "un actuador"), ("aprobacion", "agente", "aprobado"),
-               ("aprobacion", "END", "rechazado"), ("agente", "limite", ""), ("limite", "END", ""),
+               ("aprobacion", "END", "rechazado"), ("agente", "emergencia", "escalar"), ("emergencia", "END", ""),
+               ("agente", "limite", ""), ("limite", "END", ""),
                ("agente", "validar", "responde"), ("validar", "END", "")]
     for a, b, etiqueta in aristas:
         cuerpo.append(_arista(a, b, (a, b) in pares, etiqueta))
     cuerpo.append('{ rank=same; "sensores"; "aprobacion"; }')
-    cuerpo.append('{ rank=same; "limite"; "validar"; }')
+    cuerpo.append('{ rank=same; "emergencia"; "limite"; "validar"; }')
     return _grafo(cuerpo)
 
 
@@ -178,7 +182,7 @@ def diagrama_sistema() -> str:
         _nodo("reg", "Registro de reclamos\\n(sensores y actuadores)", "tool", True),
         _nodo("rag", "Entrega 3 B · RAG\\nChromaDB + embeddings · filtro por\\nedificio y vigencia · umbral", "tool", True),
         _nodo("red", "Redactor (LLM)\\n+ validación de la salida", "llm", True),
-        _nodo("ag", "Entrega 3 C · Agente (LangGraph)\\n2 sensores + 1 actuador con aprobación", "llm", True),
+        _nodo("ag", "Entrega 3 C · Agente (LangGraph)\\n2 sensores + 1 actuador con aprobación\\n+ escalar emergencias", "llm", True),
         _nodo("hum", "Persona de la administración\\n(reintegros, revisión, aprobar actuador)", "humano", True),
         _nodo("resp", "Respuesta al vecino", "ok", True, forma="oval"),
         _arista("msg", "e2", True), _arista("e2", "wf", True, "una intención"),

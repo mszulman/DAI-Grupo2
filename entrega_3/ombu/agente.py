@@ -9,6 +9,7 @@ necesita dos consultas distintas, y el workflow elegiría una sola intención.
 
     START → filtro ─┬─ emergencia / teléfono desconocido ─────────────────────────────▶ END
                     └─▶ agente (LLM) ─┬─ sin herramientas ─▶ validar ─▶ END
+                          ▲           ├─ escalar_emergencia ─▶ 🚨 emergencia ─────────────▶ END
                           ▲           ├─ solo sensores ─▶ sensores ──┐
                           │           ├─ un actuador ─▶ ✋ aprobacion (humano) ─┬─ aprobado ──┐
                           │           │                                         └─ rechazado ─▶ END
@@ -17,6 +18,8 @@ necesita dos consultas distintas, y el workflow elegiría una sola intención.
 
 Los controles no los decide el modelo, los pone el grafo:
     - filtro        → las emergencias se escalan ANTES del LLM (el mismo filtro de la Entrega 2)
+    - emergencia    → segunda red: si el LLM detecta una que el filtro no vio, se escala igual, sin
+                      aprobación y con la respuesta fija (devolución de la Entrega 1: la regla O el modelo)
     - aprobacion    → un actuador nunca se ejecuta sin que una persona lo apruebe (interrupt de LangGraph)
     - limite        → como máximo MAX_ITERACIONES vueltas: si no terminó, revisa una persona
     - validar       → la respuesta final no puede citar reclamos ni reglas que las herramientas no
@@ -40,14 +43,15 @@ from pydantic import PrivateAttr
 
 from .base_conocimiento import BaseConocimiento
 from .config import RAIZ_PROYECTO, detectar_proveedor
-from .herramientas import ACTUADORES, crear_herramientas
+from .herramientas import ACTUADORES, ESCALAMIENTO, crear_herramientas
 from .llm import modelo_configurado
 from .rag import PATRON_CITA, normalizar_guiones
 from .redactor import plantilla_fija
 from .registro import RegistroReclamos
 from .reglas import RESPUESTA_EMERGENCIA, detectar_emergencia, identificar_remitente, normalizar_texto
 
-PROMPT_VERSION = "agente_v2"   # v2: no copiar JSON ni códigos internos, tratar de vos (ver informe C.3)
+PROMPT_VERSION = "agente_v3"   # v2: no copiar JSON ni códigos internos, tratar de vos (ver informe C.3)
+                               # v3: escalar_emergencia, la segunda red de las emergencias
 MAX_ITERACIONES = 5      # vueltas del LLM; alcanza para 2 o 3 herramientas y la respuesta
 
 RESPUESTAS_FIJAS = {
@@ -216,6 +220,17 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
                 reclamo = json.loads(mensajes[-1].content)
         return {"messages": mensajes, "traza": traza, "reclamo": reclamo}
 
+    def emergencia(estado: EstadoAgente) -> dict:
+        """🚨 [Regla] El LLM vio una emergencia que el filtro no vio: se escala sin aprobación y sin redactar."""
+        llamadas = estado["messages"][-1].tool_calls
+        motivo = next((c["args"].get("motivo", "") for c in llamadas if c["name"] in ESCALAMIENTO), "")
+        cerradas = [ToolMessage(content=json.dumps({"resultado": "escalado"}), tool_call_id=c["id"], name=c["name"])
+                    for c in llamadas]
+        return {"estado": "EMERGENCIA_ESCALADA", "origen": "RESPUESTA FIJA",
+                "motivo": f"Detectada por el LLM (el filtro de palabras clave no la vio): {motivo}",
+                "messages": cerradas + [AIMessage(RESPUESTA_EMERGENCIA)],
+                "traza": _paso("Regla", "Escalar emergencia", f"🚨 la detectó el LLM: {motivo[:120]}")}
+
     def limite(estado: EstadoAgente) -> dict:
         """✋ [Regla] Condición de corte: demasiadas vueltas sin terminar."""
         motivo = f"Superó {MAX_ITERACIONES} vueltas sin llegar a una respuesta"
@@ -256,6 +271,8 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
         llamadas = estado["messages"][-1].tool_calls
         if not llamadas:
             return "validar"
+        if any(c["name"] in ESCALAMIENTO for c in llamadas):      # antes que todo, incluso que el límite
+            return "emergencia"
         if estado["iteraciones"] > MAX_ITERACIONES:
             return "limite"
         if any(c["name"] in ACTUADORES for c in llamadas):
@@ -267,13 +284,15 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
 
     grafo = StateGraph(EstadoAgente)
     for nombre, nodo in (("filtro", filtro), ("agente", agente), ("sensores", sensores),
-                         ("aprobacion", aprobacion), ("limite", limite), ("validar", validar)):
+                         ("aprobacion", aprobacion), ("emergencia", emergencia), ("limite", limite),
+                         ("validar", validar)):
         grafo.add_node(nombre, nodo)
     grafo.add_edge(START, "filtro")
     grafo.add_conditional_edges("filtro", despues_del_filtro, ["agente", END])
-    grafo.add_conditional_edges("agente", despues_del_agente, ["validar", "sensores", "aprobacion", "limite", END])
+    grafo.add_conditional_edges("agente", despues_del_agente, ["validar", "sensores", "aprobacion", "emergencia", "limite", END])
     grafo.add_edge("sensores", "agente")
     grafo.add_conditional_edges("aprobacion", despues_de_aprobacion, ["agente", END])
+    grafo.add_edge("emergencia", END)
     grafo.add_edge("limite", END)
     grafo.add_edge("validar", END)
     # El checkpointer guarda el estado por thread_id: es lo que permite PAUSAR en `aprobacion` y retomar.

@@ -4,6 +4,13 @@ Las herramientas del agente (Parte C): lo único que el agente puede HACER.
     consultar_reclamos    SENSOR    lee el registro de reclamos              riesgo bajo  → autonomía
     consultar_reglamento  SENSOR    busca en el reglamento (el RAG de la B)  riesgo bajo  → autonomía
     registrar_reclamo     ACTUADOR  escribe en el registro de reclamos       riesgo medio → aprobación humana
+    escalar_emergencia    ESCALAR   deriva a la guardia (segunda red)        sin aprobación: escalar es la
+                                                                             dirección segura
+
+Por qué escalar_emergencia no pide aprobación: el filtro de palabras clave corre antes del LLM, pero no
+puede ver todas las formas de escribir una emergencia (devolución de la Entrega 1). Si el modelo detecta
+una que el filtro no vio, el grafo escala igual (la regla O el modelo). Esperar a que una persona apruebe
+demoraría justo lo urgente, y una falsa emergencia solo cuesta una llamada a la guardia.
 
 El LLM no ve este código: solo ve el NOMBRE, el DOCSTRING y los PARÁMETROS de cada herramienta, y con
 eso decide cuál usar. Por eso los docstrings dicen cuándo usarla y cuándo no.
@@ -26,6 +33,7 @@ from .reglas import calcular_prioridad, edificios_del_vecino, resolver_unidad
 
 SENSORES = {"consultar_reclamos", "consultar_reglamento"}
 ACTUADORES = {"registrar_reclamo"}
+ESCALAMIENTO = {"escalar_emergencia"}
 
 # Lo que el vecino puede ver de un reclamo. Las notas internas NO (pueden nombrar a otras unidades).
 CAMPOS_VISIBLES = ("numero", "consorcio", "rubro", "ubicacion", "descripcion", "prioridad", "estado", "fecha_alta")
@@ -41,7 +49,7 @@ def _json(datos) -> str:
 
 def crear_herramientas(ufs: list[dict], registro: RegistroReclamos, base: Optional[BaseConocimiento] = None,
                        fecha: str = "") -> list:
-    """Las tres herramientas, atadas a las unidades del vecino (`ufs`, del padrón)."""
+    """Las cuatro herramientas, atadas a las unidades del vecino (`ufs`, del padrón)."""
 
     @tool
     def consultar_reclamos(numero_reclamo: Optional[str] = None,
@@ -123,4 +131,16 @@ def crear_herramientas(ufs: list[dict], registro: RegistroReclamos, base: Option
         return _json({"resultado": "registrado", "numero_reclamo": r["numero"], "prioridad": r["prioridad"],
                       "estado": r["estado"], "descripcion": r["descripcion"]})
 
-    return [consultar_reclamos, consultar_reglamento, registrar_reclamo]
+    @tool
+    def escalar_emergencia(motivo: str) -> str:
+        """ESCALAR (deriva a la guardia). Usala si el mensaje describe un riesgo ACTUAL para personas o para
+        el edificio, aunque no use palabras como "gas" o "emergencia": un olor que no se sabe qué es, humo,
+        agua sobre la instalación eléctrica, alguien atrapado o lastimado, algo que se está cayendo, o
+        síntomas como dolor de cabeza o mareos en un lugar cerrado (puede ser monóxido de carbono).
+        - `motivo`: en una frase, qué riesgo ves.
+        Ante la duda, escalá. Si la usás, no uses ninguna otra herramienta: el sistema responde solo.
+        No la uses para problemas sin riesgo actual ("no anda el ascensor", "no tengo gas en la cocina").
+        """
+        return _json({"resultado": "escalado", "motivo": motivo})
+
+    return [consultar_reclamos, consultar_reglamento, registrar_reclamo, escalar_emergencia]

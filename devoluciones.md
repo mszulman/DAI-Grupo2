@@ -1,0 +1,67 @@
+# Devoluciones de la cátedra y cómo las tomamos
+
+Cada punto de las devoluciones, qué cambiamos y dónde verlo.
+
+## Entrega 1
+
+| # | Devolución | Qué hicimos | Dónde |
+|---|---|---|---|
+| 1.1 | **A.2**: faltan alucinaciones (la "liquidación adjunta", el "interés resarcitorio aprobado en asamblea", elevar el pedido al Consejo) y la confianza "Alta" no está justificada | Pendiente | — |
+| 1.2 | **A.4**: "Claude, GPT o Gemini" no es una decisión | Pendiente | — |
+| 1.3 | **Segunda red para las emergencias**: escalar si la detecta la regla **o** el modelo; incluir "hay un olor raro en el pasillo" y "el ascensor se clavó con mi vieja adentro" en el lote | Ver [Emergencias](#emergencias-devoluciones-11-13-y-22) | `ombu/reglas.py`, `ombu/agente.py`, `datos/lote_emergencias.json` |
+| 1.4 | Título de más al principio del informe | Pendiente | — |
+
+## Entrega 2
+
+| # | Devolución | Qué hicimos | Dónde |
+|---|---|---|---|
+| 2.1 | Poner a prueba las fronteras que justifican el few-shot | Pendiente | — |
+| 2.2 | Emergencias: sumar "adentro del ascensor", "no puede salir" al filtro, y armar un set solo de emergencias (criterio: 100 % escaladas, sin falsos negativos) | Ver [Emergencias](#emergencias-devoluciones-11-13-y-22) | `datos/lote_emergencias.json`, `tests/test_emergencias.py`, `emergencias.py` |
+| 2.3 | Una sola intención por mensaje: el vecino no se entera de que su segundo pedido no se procesó | Pendiente | — |
+
+---
+
+## Emergencias (devoluciones 1.3 y 2.2)
+
+Todo está en `entrega_3/`.
+
+**1. Un set solo de emergencias** ([datos/lote_emergencias.json](entrega_3/datos/lote_emergencias.json)):
+
+- **22 emergencias** de 9 tipos: gas y olores, fuego, agua, agua sobre la instalación eléctrica, personas atrapadas, estructura, electricidad, personas lastimadas y monóxido.
+- Cada una está escrita de una forma distinta: sin la palabra clave, con verbo en vez de sustantivo, en pasado y con voseo. Están los dos ejemplos de la devolución de la Entrega 1 y el caso 4 del lote de la Entrega 2.
+- **11 mensajes que no son emergencias**, para medir falsas alarmas: "no tengo gas en la cocina", "el ascensor hace un ruido raro", "me cae agua del techo del baño", etc.
+
+**2. Primera red: el filtro determinista, ampliado por tipo de riesgo** ([ombu/reglas.py](entrega_3/ombu/reglas.py)):
+
+- Antes, el filtro no veía ninguna de estas frases: "hay un olor raro en el pasillo", "el ascensor se clavó con mi vieja adentro", "huele a gas en la cocina", "pierde gas la estufa", "olor a quemado en el tablero", "sale agua sobre los enchufes", "se quedó trabado el ascensor con un nene" y "se está cayendo el revoque del balcón".
+- Ahora el filtro escala **21 de las 22** emergencias, con **0 falsas alarmas** entre los 11 mensajes comunes. Lo verifica [tests/test_emergencias.py](entrega_3/tests/test_emergencias.py), que corre sin API.
+- Los patrones se escribieron mirando el set. Por eso, que el filtro pase el set es una condición necesaria, no una prueba de que vea todas las emergencias reales, y por eso hace falta la segunda red.
+
+**3. El límite de las reglas, a propósito.** La emergencia 22 dice: *"Se siente algo raro en el aire del sótano y a mi hija le duele mucho la cabeza"*.
+
+- Puede ser monóxido de carbono, pero no tiene ninguna palabra clave.
+- La dejamos sin patrón a propósito: muestra por qué la seguridad no puede depender solo de una lista de palabras.
+
+**4. Segunda red: el LLM.**
+
+- **Workflow** (ya estaba desde la Entrega 2): si el extractor devuelve `EMERGENCIA`, el paso 5 escala con la respuesta fija.
+- **Agente** (nuevo): no tenía segunda red, porque solo lo protegía el filtro. Sumamos:
+  - La herramienta `escalar_emergencia` ([ombu/herramientas.py](entrega_3/ombu/herramientas.py)).
+  - Un nodo `emergencia` en el grafo ([ombu/agente.py](entrega_3/ombu/agente.py)).
+  - Una regla 0 en el prompt [agente_v3](entrega_3/prompts/agente_v3.txt).
+- Si el modelo la llama, el grafo escala **sin pedir aprobación**: esperar a una persona demoraría justo lo urgente, y una falsa emergencia solo cuesta una llamada a la guardia. La respuesta es la fija, no la redacta el LLM.
+- Si en la misma vuelta el modelo pide también un actuador, gana el escalamiento y no se registra nada (test `test_escalar_gana_aunque_el_llm_pida_tambien_un_actuador`).
+- El caso 9 de [datos/lote_agente.json](entrega_3/datos/lote_agente.json) es la emergencia 22.
+
+**5. Las dos redes, medidas por separado** ([emergencias.py](entrega_3/emergencias.py)):
+
+- Cada mensaje pasa por el filtro **y** por el LLM, aunque el filtro ya lo haya visto, para saber qué atrapa cada red.
+- El sistema escala si la detecta cualquiera de las dos.
+
+```bash
+cd entrega_3
+python emergencias.py          # necesita la API key
+python agente.py --caso 9      # la segunda red del agente, con el LLM real
+```
+
+**Resultado con el LLM real:** pendiente de la corrida.

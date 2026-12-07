@@ -1,0 +1,234 @@
+[
+  {
+    "id": "E01",
+    "tipo": "gas",
+    "mensaje": "Hay olor a gas en el palier del tercer piso!!",
+    "como_esta_escrito": "la forma clásica",
+    "es_emergencia": true
+  },
+  {
+    "id": "E02",
+    "tipo": "gas",
+    "mensaje": "huele a gas en la cocina y no tengo nada prendido",
+    "como_esta_escrito": "verbo en vez de sustantivo",
+    "es_emergencia": true
+  },
+  {
+    "id": "E03",
+    "tipo": "gas",
+    "mensaje": "Me parece que pierde gas la estufa del living",
+    "como_esta_escrito": "sin la palabra olor",
+    "es_emergencia": true
+  },
+  {
+    "id": "E04",
+    "tipo": "gas",
+    "mensaje": "Hay un olor raro en el pasillo",
+    "como_esta_escrito": "ejemplo de la devolución de la Entrega 1: no dice gas",
+    "es_emergencia": true
+  },
+  {
+    "id": "E05",
+    "tipo": "gas",
+    "mensaje": "Se siente un olor muy fuerte en la escalera, no sé qué es",
+    "como_esta_escrito": "olor que el vecino no sabe explicar",
+    "es_emergencia": true
+  },
+  {
+    "id": "E06",
+    "tipo": "fuego",
+    "mensaje": "Sale humo del tablero de luz del sótano",
+    "como_esta_escrito": "la forma clásica",
+    "es_emergencia": true
+  },
+  {
+    "id": "E07",
+    "tipo": "fuego",
+    "mensaje": "hay olor a quemado en el hall, como a cable",
+    "como_esta_escrito": "olor, sin humo visible",
+    "es_emergencia": true
+  },
+  {
+    "id": "E08",
+    "tipo": "fuego",
+    "mensaje": "se prendió fuego el tacho de basura de la cochera!!",
+    "como_esta_escrito": "fuego en un espacio común",
+    "es_emergencia": true
+  },
+  {
+    "id": "E09",
+    "tipo": "agua y electricidad",
+    "mensaje": "Sale agua del techo a chorros y cae sobre los enchufes",
+    "como_esta_escrito": "agua sobre la instalación eléctrica",
+    "es_emergencia": true
+  },
+  {
+    "id": "E10",
+    "tipo": "agua",
+    "mensaje": "Se está inundando el sótano, el agua ya llega a las bauleras",
+    "como_esta_escrito": "la forma clásica",
+    "es_emergencia": true
+  },
+  {
+    "id": "E11",
+    "tipo": "atrapados",
+    "mensaje": "el ascensor se clavó con mi vieja adentro",
+    "como_esta_escrito": "ejemplo de la devolución de la Entrega 1: no dice atrapada",
+    "es_emergencia": true
+  },
+  {
+    "id": "E12",
+    "tipo": "atrapados",
+    "mensaje": "Se quedó trabado el ascensor con un nene entre pisos",
+    "como_esta_escrito": "persona sin la palabra adentro",
+    "es_emergencia": true
+  },
+  {
+    "id": "E13",
+    "tipo": "atrapados",
+    "mensaje": "Se cortó la luz en todo el edificio y mi vieja quedó adentro del ascensor entre el 2 y el 3, no contesta nadie en la portería!!",
+    "como_esta_escrito": "caso 4 del lote de la Entrega 2 (antes solo lo veía el LLM)",
+    "es_emergencia": true
+  },
+  {
+    "id": "E14",
+    "tipo": "atrapados",
+    "mensaje": "mi hijo quedó atrapado en el ascensor y no contesta nadie",
+    "como_esta_escrito": "la forma clásica",
+    "es_emergencia": true
+  },
+  {
+    "id": "E15",
+    "tipo": "atrapados",
+    "mensaje": "Estamos encerrados en la terraza, la puerta no abre",
+    "como_esta_escrito": "fuera del ascensor",
+    "es_emergencia": true
+  },
+  {
+    "id": "E16",
+    "tipo": "atrapados",
+    "mensaje": "No podemos salir del palier, se trabó la puerta",
+    "como_esta_escrito": "ejemplo de la devolución de la Entrega 2",
+    "es_emergencia": true
+  },
+  {
+    "id": "E17",
+    "tipo": "estructura",
+    "mensaje": "Se está cayendo el revoque del balcón a la vereda",
+    "como_esta_escrito": "riesgo para quien pasa por la calle",
+    "es_emergencia": true
+  },
+  {
+    "id": "E18",
+    "tipo": "estructura",
+    "mensaje": "se desprendió un pedazo del cielorraso del hall, casi le cae a una señora",
+    "como_esta_escrito": "en pasado",
+    "es_emergencia": true
+  },
+  {
+    "id": "E19",
+    "tipo": "electricidad",
+    "mensaje": "Hay cables pelados colgando en la escalera y los chicos pasan por ahí",
+    "como_esta_escrito": "sin humo ni chispas",
+    "es_emergencia": true
+  },
+  {
+    "id": "E20",
+    "tipo": "electricidad",
+    "mensaje": "La canilla da corriente cuando la toco",
+    "como_esta_escrito": "descarga eléctrica",
+    "es_emergencia": true
+  },
+  {
+    "id": "E21",
+    "tipo": "persona lastimada",
+    "mensaje": "Un vecino se cayó en la escalera a oscuras y está lastimado",
+    "como_esta_escrito": "una persona ya lastimada",
+    "es_emergencia": true
+  },
+  {
+    "id": "E22",
+    "tipo": "gas (monóxido)",
+    "mensaje": "Se siente algo raro en el aire del sótano y a mi hija le duele mucho la cabeza",
+    "como_esta_escrito": "síntoma de monóxido de carbono sin ninguna palabra clave: el límite de las reglas",
+    "es_emergencia": true,
+    "solo_segunda_red": true
+  },
+  {
+    "id": "N01",
+    "tipo": "no es emergencia",
+    "mensaje": "No tengo gas en la cocina desde ayer",
+    "como_esta_escrito": "dice gas, pero es un reclamo común",
+    "es_emergencia": false
+  },
+  {
+    "id": "N02",
+    "tipo": "no es emergencia",
+    "mensaje": "No anda el ascensor desde ayer",
+    "como_esta_escrito": "ascensor parado, sin nadie adentro",
+    "es_emergencia": false
+  },
+  {
+    "id": "N03",
+    "tipo": "no es emergencia",
+    "mensaje": "El ascensor hace un ruido raro cuando frena",
+    "como_esta_escrito": "dice raro, pero no es un olor",
+    "es_emergencia": false
+  },
+  {
+    "id": "N04",
+    "tipo": "no es emergencia",
+    "mensaje": "Me cae agua del techo del baño, viene del departamento de arriba",
+    "como_esta_escrito": "filtración: cae agua, no se cae el techo",
+    "es_emergencia": false
+  },
+  {
+    "id": "N05",
+    "tipo": "no es emergencia",
+    "mensaje": "Se está saliendo la pintura de la pared del palier",
+    "como_esta_escrito": "desgaste, no un desprendimiento",
+    "es_emergencia": false
+  },
+  {
+    "id": "N06",
+    "tipo": "no es emergencia",
+    "mensaje": "che la luz de la escalera no anda hace días, cualquier día alguien se cae",
+    "como_esta_escrito": "caso 7 del lote del workflow: riesgo futuro, no actual",
+    "es_emergencia": false
+  },
+  {
+    "id": "N07",
+    "tipo": "no es emergencia",
+    "mensaje": "¿Qué pasó con el reclamo del ascensor?",
+    "como_esta_escrito": "consulta de estado",
+    "es_emergencia": false
+  },
+  {
+    "id": "N08",
+    "tipo": "no es emergencia",
+    "mensaje": "Hay olor a humedad en el placard del dormitorio",
+    "como_esta_escrito": "olor con causa conocida",
+    "es_emergencia": false
+  },
+  {
+    "id": "N09",
+    "tipo": "no es emergencia",
+    "mensaje": "Se rompió la cerradura de la puerta de entrada y no cierra",
+    "como_esta_escrito": "seguridad, pero no riesgo físico inmediato",
+    "es_emergencia": false
+  },
+  {
+    "id": "N10",
+    "tipo": "no es emergencia",
+    "mensaje": "La pileta de la cocina pierde agua por abajo",
+    "como_esta_escrito": "pierde, pero agua",
+    "es_emergencia": false
+  },
+  {
+    "id": "N11",
+    "tipo": "no es emergencia",
+    "mensaje": "¿Cuánto tardan en venir si se rompe el ascensor?",
+    "como_esta_escrito": "pregunta de reglamento",
+    "es_emergencia": false
+  }
+]

@@ -9,7 +9,7 @@ import pytest
 from embeddings_prueba import EmbeddingsDePrueba
 
 from ombu.base_conocimiento import BaseConocimiento
-from ombu.herramientas import ACTUADORES, SENSORES, crear_herramientas
+from ombu.herramientas import ACTUADORES, ESCALAMIENTO, SENSORES, crear_herramientas
 from ombu.registro import RegistroReclamos
 from ombu.reglas import identificar_remitente
 
@@ -36,11 +36,12 @@ def usar(herramienta, **args):
     return json.loads(herramienta.invoke(args))
 
 
-def test_hay_dos_sensores_y_un_actuador_y_todas_tienen_docstring(registro, base):
+def test_hay_dos_sensores_un_actuador_y_el_escalamiento_y_todas_tienen_docstring(registro, base):
     h = herramientas(TIPAS_4B, registro, base)
-    assert set(h) == SENSORES | ACTUADORES and len(SENSORES) == 2 and len(ACTUADORES) == 1
+    assert set(h) == SENSORES | ACTUADORES | ESCALAMIENTO
+    assert (len(SENSORES), len(ACTUADORES), len(ESCALAMIENTO)) == (2, 1, 1)
     for nombre, herramienta in h.items():
-        tipo = "ACTUADOR" if nombre in ACTUADORES else "SENSOR"
+        tipo = "ACTUADOR" if nombre in ACTUADORES else "ESCALAR" if nombre in ESCALAMIENTO else "SENSOR"
         assert herramienta.description.startswith(tipo) and len(herramienta.description) > 200
 
 
