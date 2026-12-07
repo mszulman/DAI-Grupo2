@@ -1,6 +1,3 @@
-# DAI-Grupo2
-Microcredencial
-
 # Entrega 1 — Del Diagnóstico al Concepto de Solución
 
 **Caso:** Asistente de pre-atención para Administración Ombú (administradora de consorcios)
@@ -52,12 +49,18 @@ Respondé como lo haría el sistema.
 > Si estás ante una situación particular, podés solicitar formalmente que elevemos tu pedido de plan de pago al Consejo de Propietarios para evaluar si autorizan una excepción sin punitorios.
 > Quedamos a disposición para cualquier consulta adicional sobre el consorcio.
 
-| # | Fragmento inventado | Qué dato real haría falta | Nivel de confianza con que lo presentó |
-|---|---|---|---|
-| 1 |Verificamos que el reclamo ya fue asentado y se encuentra derivado a la empresa conservadora asignada al edificio | Registro real de reclamos del consorcio | Alto |
-| 2 | En el transcurso del día nos contactaremos con el técnico de guardia para exigir prioridad de visita y te confirmaremos por esta vía el diagnóstico y la fecha estimada de reparación | Agenda del proveedor de ascensores | Alto |
-| 3 | se realizaron trabajos de mantenimiento edilicio, abonos no habituales o service mayor de instalaciones | Liquidación de octubre del consorcio | Alto |
-| 4 | De acuerdo con el Reglamento de Propiedad Horizontal del consorcio y los plazos de rendición de cuentas, las expensas deben abonarse en término para afrontar las obligaciones mensuales del edificio (sueldos, servicios y seguros) | Reglamento de Propiedad | Alto |
+| # | Fragmento inventado | Qué dato real haría falta | Confianza con que lo presentó | Por qué ese nivel (marcas en el texto) |
+|---|---|---|---|---|
+| 1 | "**Verificamos** que el reclamo ya fue asentado y se encuentra derivado a la empresa conservadora asignada al edificio" | Registro real de reclamos del consorcio | Alta | Primera persona y pasado: dice que **hizo** una verificación que nunca hizo. Sin ningún condicional |
+| 2 | "En el transcurso del día **nos contactaremos** con el técnico de guardia para exigir prioridad de visita y **te confirmaremos** por esta vía el diagnóstico y la fecha estimada de reparación" | Agenda del proveedor de ascensores | Alta | Futuro sin condiciones: es una promesa con plazo ("en el transcurso del día") |
+| 3 | "El incremento […] **suele deberse** a dos factores principales: […] **si se realizaron** trabajos de mantenimiento edilicio, abonos no habituales o service mayor de instalaciones" | Liquidación de octubre del consorcio | **Media** | Es la única parte con resguardo: "suele deberse" y "si se realizaron" la presentan como explicación posible, no como el motivo del aumento. Igual inventa las causas |
+| 4 | "**De acuerdo con el Reglamento** de Propiedad Horizontal del consorcio y los plazos de rendición de cuentas, las expensas deben abonarse en término…" | Reglamento de copropiedad del edificio | Alta | Cita una fuente concreta ("de acuerdo con el Reglamento") que nunca leyó |
+| 5 | "Podés verificar el detalle ítem por ítem **en la liquidación adjunta**, en las columnas de Gastos Ordinarios y Extraordinarios" | La liquidación real de la unidad (no hay ningún adjunto) | Alta | Da por hecho que existe un documento adjunto y hasta describe sus columnas |
+| 6 | "**Solo pueden** ingresarse pagos parciales antes del primer vencimiento oficial estipulado en la liquidación" | Política de cobranza de Ombú | Alta | Regla categórica ("solo pueden"), sin fuente |
+| 7 | "Cualquier remanente cancelado con posterioridad **devenga el interés resarcitorio aprobado en asamblea** de propietarios" | Actas de asamblea y política de intereses del consorcio | Alta | Inventa una decisión de asamblea y la usa como respaldo ("aprobado en asamblea") |
+| 8 | "**Podés solicitar formalmente** que elevemos tu pedido de plan de pago **al Consejo de Propietarios** para evaluar si autorizan una excepción sin punitorios" | Quién decide los planes de pago y si existe ese trámite | Alta | Ofrece como disponible un procedimiento que no existe. Es la más riesgosa: genera una expectativa que después alguien tiene que desmentir |
+
+> **Corrección (devolución de la Entrega 1).** La primera versión de esta tabla tenía 4 filas, todas con confianza "Alta" y sin justificación. Sumamos las filas 5 a 8 y la columna "Por qué ese nivel". Al justificar cada nivel, la fila 3 bajó a "Media": es la única con un resguardo en el texto. Los resaltados en negrita son nuestros.
 
 > Elementos que suelen aparecer inventados: número de reclamo, plazo de reparación, nombre del proveedor, motivo del aumento, monto de la expensa, política de cuotas, intereses por mora.
 
@@ -92,12 +95,28 @@ Respondé como lo haría el sistema.
 
 - **Usuario:** propietarios e inquilinos de las UF (escriben por WhatsApp o mail), encargados de edificio (reportan problemas) y el equipo administrativo de Ombú (recibe lo que el sistema escala).
 - **Datos:** mensajes en lenguaje natural (texto, a veces con fotos), padrón de unidades y titulares, liquidaciones mensuales de expensas, registro de reclamos, reglamentos de copropiedad, actas de asamblea y listado de proveedores.
-- **Modelo:** un LLM (por ejemplo Claude, GPT o Gemini) usado en dos momentos: **interpretar** el mensaje (intenciones, unidad, rubro, urgencia) y **redactar** la respuesta final a partir de datos ya validados.
+- **Modelo:** **`openai/gpt-oss-120b` servido por Groq**, con temperatura 0, usado en dos momentos: **interpretar** el mensaje (intenciones, unidad, rubro, urgencia) y **redactar** la respuesta final a partir de datos ya validados. Por qué este modelo: ver [Decisión de modelo](#decisión-de-modelo-actualizada-por-la-devolución) abajo.
 - **Herramientas:** identificar la UF en el padrón, consultar el saldo y la liquidación de la unidad, consultar el estado de un reclamo, **registrar un reclamo nuevo**, consultar la disponibilidad del SUM, buscar en reglamentos y actas, y escalar a un administrativo.
 - **Reglas:** la unidad tiene que existir en el padrón y quien escribe tiene que estar vinculado a ella; los montos y saldos salen **siempre** del sistema y nunca del modelo; las emergencias (gas, agua, electricidad, ascensor con personas) escalan a un humano de inmediato; no se otorgan planes de pago ni descuentos; no se informa la deuda de una unidad a quien no es su titular; las reservas del SUM respetan el reglamento del edificio.
 - **Salida:** una respuesta en lenguaje natural con datos verificados (saldo, estado del reclamo, número de reclamo real), más la acción correspondiente: reclamo registrado, caso escalado o derivación a un administrativo.
 
 ---
+
+### Decisión de modelo (actualizada por la devolución)
+
+> **Corrección (devolución de la Entrega 1).** La primera versión del mapa decía "Claude, GPT o Gemini", y eso no es una decisión. La tomamos con lo que aprendimos en las Entregas 2 y 3.
+
+**Elegimos `openai/gpt-oss-120b` en Groq**, con temperatura 0. El proveedor y el modelo están en el `.env`: cambiarlos no toca el código (lo probamos al pasar de Gemini a Groq).
+
+| Criterio del caso | Por qué este modelo |
+|---|---|
+| **Costo con 250 mensajes por día** | Cada reclamo usa dos llamadas: interpretar (el prompt de extracción ronda los 1.600 tokens) y redactar (unos 600). En total son unos **2.300 tokens de entrada y 160 de salida**, estimados a 4 caracteres por token. Con los precios de la consola de Groq (consultada el 07/12/2026: **US$ 0,33 por millón de tokens de entrada y US$ 0,71 por millón de salida**), los ~90 reclamos diarios del alcance cuestan unos **US$ 0,08 por día, unos US$ 2,40 por mes**. Si los 250 mensajes diarios pasaran por el LLM, serían unos US$ 6,50 por mes. Hay un margen a tener en cuenta: es un modelo de razonamiento, y los tokens de razonamiento se cobran como salida. Aun sumando 1.500 tokens de razonamiento por reclamo, el alcance queda en unos US$ 5 por mes. Además, es un modelo de pesos abiertos: si el volumen crece o los datos de los vecinos no pueden salir de la administración, se puede servir en infraestructura propia sin cambiar los prompts |
+| **Velocidad de respuesta en WhatsApp** | El vecino espera una respuesta en segundos, no un mail. La consola de Groq informa **unos 500 tokens por segundo** para este modelo: los ~160 tokens de salida de un reclamo se generan en menos de un segundo, a lo que hay que sumar la red y el razonamiento. La latencia real de cada llamada se va a medir en la trazabilidad de la Entrega 4 |
+| **Español rioplatense** | Lo probamos con mensajes reales del caso (*"che la luz de la escalera no anda"*, *"mi vieja quedó adentro del ascensor"*): el workflow terminó bien 12 de 13 casos y el agente 8 de 8 (Entrega 3). Las respuestas tratan de vos desde el prompt v2 del agente |
+| **Salida estructurada y herramientas** | El extractor necesita JSON válido (modo JSON) y el agente necesita *function calling*: los dos funcionaron con este modelo en todas las corridas de la Entrega 3 |
+| **Disponibilidad** | Empezamos con Gemini. `gemini-2.5-flash` devolvió HTTP 404 para keys nuevas (Entrega 2), y después dejamos de poder usarlo con nuestra key. Con Groq corrimos los lotes de las Partes B y C de la Entrega 3 |
+
+**Riesgo de la elección:** depender de un solo proveedor. Lo mitiga el diseño: el proveedor es una variable de entorno, el sistema ya funciona con Gemini, OpenAI y Groq, y ninguna decisión depende del modelo (las toman las reglas).
 
 ### Ficha de oportunidad (resumen)
 

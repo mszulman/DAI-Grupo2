@@ -6,10 +6,10 @@ Cada punto de las devoluciones, qué cambiamos y dónde verlo.
 
 | # | Devolución | Qué hicimos | Dónde |
 |---|---|---|---|
-| 1.1 | **A.2**: faltan alucinaciones (la "liquidación adjunta", el "interés resarcitorio aprobado en asamblea", elevar el pedido al Consejo) y la confianza "Alta" no está justificada | Pendiente | — |
-| 1.2 | **A.4**: "Claude, GPT o Gemini" no es una decisión | Pendiente | — |
+| 1.1 | **A.2**: faltan alucinaciones (la "liquidación adjunta", el "interés resarcitorio aprobado en asamblea", elevar el pedido al Consejo) y la confianza "Alta" no está justificada | La tabla pasó de 4 a 8 filas. Cada fragmento va citado textual y tiene una columna nueva, "Por qué ese nivel", con las marcas del texto ("Verificamos", el futuro sin condiciones, la fuente citada). Al justificar, la fila 3 bajó a "Media": es la única con un resguardo ("suele deberse") | [entrega_1/informe.md, A.2](entrega_1/informe.md#a2--evidencia-de-la-necesidad-réplica-de-el-proveedor-enojado) |
+| 1.2 | **A.4**: "Claude, GPT o Gemini" no es una decisión | Elegimos `openai/gpt-oss-120b` en Groq y lo justificamos por costo (volumen de tokens por día), velocidad, español rioplatense (con los resultados de la Entrega 3), salida estructurada y disponibilidad | [entrega_1/informe.md, Decisión de modelo](entrega_1/informe.md#decisión-de-modelo-actualizada-por-la-devolución) |
 | 1.3 | **Segunda red para las emergencias**: escalar si la detecta la regla **o** el modelo; incluir "hay un olor raro en el pasillo" y "el ascensor se clavó con mi vieja adentro" en el lote | Ver [Emergencias](#emergencias-devoluciones-11-13-y-22) | `ombu/reglas.py`, `ombu/agente.py`, `datos/lote_emergencias.json` |
-| 1.4 | Título de más al principio del informe | Pendiente | — |
+| 1.4 | Título de más al principio del informe | Lo sacamos | [entrega_1/informe.md](entrega_1/informe.md) |
 
 ## Entrega 2
 
