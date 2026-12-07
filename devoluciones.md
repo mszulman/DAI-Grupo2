@@ -15,7 +15,7 @@ Cada punto de las devoluciones, qué cambiamos y dónde verlo.
 
 | # | Devolución | Qué hicimos | Dónde |
 |---|---|---|---|
-| 2.1 | Poner a prueba las fronteras que justifican el few-shot | Pendiente | — |
+| 2.1 | Poner a prueba las fronteras que justifican el few-shot | Ver [Fronteras del few-shot](#fronteras-del-few-shot-devolución-21) | `datos/lote_fronteras.json`, `prompts/extraccion_v3_zeroshot.txt`, `fronteras.py` |
 | 2.2 | Emergencias: sumar "adentro del ascensor", "no puede salir" al filtro, y armar un set solo de emergencias (criterio: 100 % escaladas, sin falsos negativos) | Ver [Emergencias](#emergencias-devoluciones-11-13-y-22) | `datos/lote_emergencias.json`, `tests/test_emergencias.py`, `emergencias.py` |
 | 2.3 | Una sola intención por mensaje: el vecino no se entera de que su segundo pedido no se procesó | Ver [Dos pedidos en un mensaje](#dos-pedidos-en-un-mensaje-devolución-23) | `ombu/contrato.py`, `prompts/extraccion_v3.txt`, `ombu/workflow.py` |
 
@@ -92,3 +92,29 @@ python workflow.py --caso 14   # con la API key: ¿el LLM marca otro_pedido?
 ```
 
 **Resultado con el LLM real:** pendiente de la corrida.
+
+---
+
+## Fronteras del few-shot (devolución 2.1)
+
+En la Entrega 2 elegimos few-shot por tres fronteras finas entre intenciones, pero el lote no tocaba ninguna, y zero-shot no falló en los 4 casos. Ahora las ponemos a prueba. Todo está en `entrega_3/`.
+
+**El lote** ([datos/lote_fronteras.json](entrega_3/datos/lote_fronteras.json)) tiene 14 mensajes, cada uno con la intención esperada y el porqué:
+
+| Frontera | Casos | Ejemplo |
+|---|---|---|
+| `AMPLIAR_RECLAMO` vs `ESTADO_RECLAMO` | 6 | *"Les vuelvo a escribir por lo de la luz del palier, sigue igual"* (estado) vs *"ahora además salió moho en la pared"* (ampliar) |
+| Reintegro sin la palabra | 4 | *"Le pagué yo al plomero… ¿Cómo hacemos con esa plata?"*; y uno hipotético que es una consulta del reglamento: *"Si llamo yo a un cerrajero, ¿me lo devuelven?"* |
+| Dos pedidos | 4 | *"No anda el portero eléctrico. Y ya que estoy, ¿se puede usar la parrilla?"*. También mide `otro_pedido` (devolución 2.3) |
+
+**La comparación** ([fronteras.py](entrega_3/fronteras.py)):
+
+- [extraccion_v3_zeroshot](entrega_3/prompts/extraccion_v3_zeroshot.txt) es el prompt v3 palabra por palabra, sin la sección de ejemplos. Un test verifica que sigan siendo iguales.
+- Con `--repeticiones` corre cada caso varias veces, para ver la variación entre corridas que observamos en la Entrega 3 (caso 7 del lote del workflow).
+
+```bash
+cd entrega_3
+python fronteras.py --repeticiones 3
+```
+
+**Resultado:** pendiente de la corrida. Si zero-shot no falla tampoco en estas fronteras, lo informamos como dato: el prompt podría ser más corto y más barato por mensaje.

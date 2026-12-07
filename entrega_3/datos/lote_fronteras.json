@@ -1,0 +1,114 @@
+[
+  {
+    "id": "F01",
+    "frontera": "AMPLIAR vs ESTADO",
+    "mensaje": "Sigo con lo de la humedad del baño: ahora además salió moho en la pared",
+    "intencion_esperada": "AMPLIAR_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "agrega un síntoma nuevo, sin citar número"
+  },
+  {
+    "id": "F02",
+    "frontera": "AMPLIAR vs ESTADO",
+    "mensaje": "¿Y? ¿Vienen o no vienen por lo del ascensor? Ya pasaron tres días",
+    "intencion_esperada": "ESTADO_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "reclama, pero no agrega información"
+  },
+  {
+    "id": "F03",
+    "frontera": "AMPLIAR vs ESTADO",
+    "mensaje": "Por lo de la filtración: el plomero puede venir el jueves a la tarde, que estoy en casa",
+    "intencion_esperada": "AMPLIAR_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "cuándo puede recibir al técnico"
+  },
+  {
+    "id": "F04",
+    "frontera": "AMPLIAR vs ESTADO",
+    "mensaje": "Les vuelvo a escribir por lo de la luz del palier, sigue igual que la semana pasada",
+    "intencion_esperada": "ESTADO_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "'sigue igual' no es información nueva"
+  },
+  {
+    "id": "F05",
+    "frontera": "AMPLIAR vs ESTADO",
+    "mensaje": "Lo de la luz del palier del primero empeoró: ahora tampoco anda la del segundo",
+    "intencion_esperada": "AMPLIAR_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "otro síntoma del mismo problema"
+  },
+  {
+    "id": "F06",
+    "frontera": "AMPLIAR vs ESTADO",
+    "mensaje": "Lo del reclamo 3021, ¿en qué quedó?",
+    "intencion_esperada": "ESTADO_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "cita el número, pero solo pregunta"
+  },
+  {
+    "id": "F07",
+    "frontera": "Reintegro sin la palabra",
+    "mensaje": "Como nadie venía, le pagué yo al plomero para que destape la bajada del edificio. ¿Cómo hacemos con esa plata?",
+    "intencion_esperada": "SOLICITUD_REINTEGRO",
+    "otro_pedido_esperado": false,
+    "por_que": "pagó y pide la plata, sin decir reintegro ni descuento"
+  },
+  {
+    "id": "F08",
+    "frontera": "Reintegro sin la palabra",
+    "mensaje": "Se me arruinó el parquet por la filtración del de arriba. ¿Quién se hace cargo?",
+    "intencion_esperada": "SOLICITUD_REINTEGRO",
+    "otro_pedido_esperado": false,
+    "por_que": "pide que alguien se haga cargo de un daño"
+  },
+  {
+    "id": "F09",
+    "frontera": "Reintegro sin la palabra",
+    "mensaje": "Puse yo la plata para cambiar el foco del pasillo porque estaba a oscuras, guardé el ticket",
+    "intencion_esperada": "SOLICITUD_REINTEGRO",
+    "otro_pedido_esperado": false,
+    "por_que": "el pedido está implícito"
+  },
+  {
+    "id": "F10",
+    "frontera": "Reintegro sin la palabra",
+    "mensaje": "Si llamo yo a un cerrajero porque la puerta de entrada no cierra, ¿me lo devuelven?",
+    "intencion_esperada": "CONSULTA_REGLAMENTO",
+    "otro_pedido_esperado": false,
+    "por_que": "hipotético: todavía no pagó nada, pregunta la política"
+  },
+  {
+    "id": "F11",
+    "frontera": "Dos pedidos",
+    "mensaje": "No anda el portero eléctrico. Y ya que estoy, ¿se puede usar la parrilla de la terraza el sábado?",
+    "intencion_esperada": "NUEVO_RECLAMO",
+    "otro_pedido_esperado": true,
+    "por_que": "reclamo + consulta de reglamento"
+  },
+  {
+    "id": "F12",
+    "frontera": "Dos pedidos",
+    "mensaje": "¿Qué pasó con el reclamo 3021? Ah, y ahora también se tapó la pileta de la cocina",
+    "intencion_esperada": "NUEVO_RECLAMO",
+    "otro_pedido_esperado": true,
+    "por_que": "el de mayor riesgo va segundo"
+  },
+  {
+    "id": "F13",
+    "frontera": "Dos pedidos",
+    "mensaje": "Le pagué yo al electricista por el tablero del edificio. Y además se rompió el portón del garaje",
+    "intencion_esperada": "SOLICITUD_REINTEGRO",
+    "otro_pedido_esperado": true,
+    "por_que": "reintegro + reclamo nuevo"
+  },
+  {
+    "id": "F14",
+    "frontera": "Dos pedidos",
+    "mensaje": "¡Hola, buen día! Se quemó la luz del hall de entrada. ¡Gracias!",
+    "intencion_esperada": "NUEVO_RECLAMO",
+    "otro_pedido_esperado": false,
+    "por_que": "los saludos no son otro pedido"
+  }
+]

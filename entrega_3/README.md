@@ -48,6 +48,13 @@ python emergencias.py                # cada mensaje por el filtro Y por el LLM, 
 python emergencias.py --solo-filtro  # solo el filtro, sin API
 ```
 
+Fronteras entre intenciones (devolución de la Entrega 2; necesita la key):
+
+```bash
+python fronteras.py                  # few-shot (v3) vs. zero-shot (v3_zeroshot) en los 14 casos
+python fronteras.py --repeticiones 3 # cada caso 3 veces, para ver la variación
+```
+
 ## Estructura
 
 ```
@@ -56,6 +63,7 @@ entrega_3/
 ├── rag.py                    ← Parte B: indexar, buscar, preguntar, calibrar y comparar
 ├── agente.py                 ← Parte C: corre el lote del agente, con las pausas para aprobación
 ├── emergencias.py            ← set de emergencias: filtro y LLM medidos por separado
+├── fronteras.py              ← fronteras entre intenciones: few-shot vs. zero-shot
 ├── corpus/
 │   └── reglamento_ombu.json  ← 14 documentos: políticas de Ombú y reglamentos de cada edificio
 ├── ombu/
@@ -73,6 +81,7 @@ entrega_3/
 │   ├── extraccion_v1.txt     ← el mismo prompt de la Entrega 2
 │   ├── extraccion_v2.txt     ← + CONSULTA_REGLAMENTO (Parte B)
 │   ├── extraccion_v3.txt     ← + otro_pedido (devolución de la Entrega 2); es el que se usa
+│   ├── extraccion_v3_zeroshot.txt ← el v3 sin los ejemplos (solo para comparar)
 │   ├── redaccion_v1.txt      ← paso 9: "comunicá el resultado, no lo cambies"
 │   ├── rag_v1.txt            ← Parte B: "usá ÚNICAMENTE los fragmentos… citá el código"
 │   ├── sin_grounding_v1.txt  ← Parte B: la misma pregunta sin contexto (para comparar)
@@ -85,7 +94,8 @@ entrega_3/
 │   ├── preguntas_calibracion.json  ← Parte B: preguntas dentro y fuera del corpus
 │   ├── preguntas_comparacion.json  ← Parte B: las preguntas de B.3
 │   ├── lote_agente.json      ← Parte C: 9 casos, con su estado esperado y la decisión humana
-│   └── lote_emergencias.json ← 22 emergencias escritas de muchas formas + 11 mensajes que no lo son
+│   ├── lote_emergencias.json ← 22 emergencias escritas de muchas formas + 11 mensajes que no lo son
+│   └── lote_fronteras.json   ← 14 mensajes en las fronteras entre intenciones
 └── tests/                    ← contrato, registro, redactor, workflow, RAG, herramientas y agente
 ```
 
