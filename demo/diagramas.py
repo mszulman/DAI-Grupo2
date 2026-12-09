@@ -119,6 +119,7 @@ NODOS_AGENTE = [("START", "Mensaje + teléfono", "regla", "oval"), ("filtro", "f
                 ("agente", "agente\\nel LLM decide", "llm", "box"),
                 ("sensores", "sensores\\nreclamos · reglamento", "tool", "box"),
                 ("aprobacion", "aprobacion (pausa)\\ndecide una persona", "humano", "hexagon"),
+                ("actuador_validado", "actuador validado\\nmismas reglas que el workflow", "regla", "box"),
                 ("emergencia", "emergencia\\nlo vio el LLM", "control", "box"),
                 ("limite", "limite\\n> 5 vueltas", "control", "box"),
                 ("validar", "validar\\nla respuesta", "regla", "box"),
@@ -130,14 +131,18 @@ def nodo_de_paso(paso: dict) -> str:
     tipo, nombre = paso["tipo"], paso["nombre"]
     if tipo == "Herramienta (sensor)":
         return "sensores"
-    if tipo in ("Humano", "Herramienta (actuador)"):
+    if tipo == "Humano":
         return "aprobacion"
+    if tipo == "Herramienta (actuador)":
+        return ""          # se ejecuta en el nodo anterior: aprobacion o actuador_validado
     if tipo == "LLM":
         return "agente"
     if nombre.startswith("Escalar"):
         return "emergencia"
     if nombre.startswith("Límite"):
         return "limite"
+    if nombre == "Validar el actuador":
+        return "actuador_validado"
     if nombre.startswith("Validar"):
         return "validar"
     return "filtro"
@@ -145,7 +150,9 @@ def nodo_de_paso(paso: dict) -> str:
 
 def diagrama_agente(traza: list[dict] | None, pausado: bool = False, estado: str | None = None) -> str:
     traza = traza or []
-    recorrido = ["START"] + [nodo_de_paso(p) for p in traza]
+    recorrido = ["START"]
+    for p in traza:
+        recorrido.append(nodo_de_paso(p) or recorrido[-1])
     compacto = [n for i, n in enumerate(recorrido) if i == 0 or n != recorrido[i - 1]]
     if estado:
         compacto.append("END")
@@ -162,14 +169,32 @@ def diagrama_agente(traza: list[dict] | None, pausado: bool = False, estado: str
     aristas = [("START", "filtro", ""), ("filtro", "agente", ""), ("filtro", "END", "emergencia"),
                ("agente", "sensores", "solo sensores"), ("sensores", "agente", ""),
                ("agente", "aprobacion", "un actuador"), ("aprobacion", "agente", "aprobado"),
+               ("agente", "actuador_validado", "actuador válido (E4)"), ("actuador_validado", "agente", ""),
                ("aprobacion", "END", "rechazado"), ("agente", "emergencia", "escalar"), ("emergencia", "END", ""),
                ("agente", "limite", ""), ("limite", "END", ""),
                ("agente", "validar", "responde"), ("validar", "END", "")]
     for a, b, etiqueta in aristas:
         cuerpo.append(_arista(a, b, (a, b) in pares, etiqueta))
-    cuerpo.append('{ rank=same; "sensores"; "aprobacion"; }')
+    cuerpo.append('{ rank=same; "sensores"; "aprobacion"; "actuador_validado"; }')
     cuerpo.append('{ rank=same; "emergencia"; "limite"; "validar"; }')
     return _grafo(cuerpo)
+
+
+# ── El enrutador (Entrega 4) ───────────────────────────────────────────────
+
+def diagrama_enrutador(camino: str | None, motivo: str = "") -> str:
+    """Mensaje → interpretar una vez → regla de enrutamiento → workflow o agente, con el camino elegido en verde."""
+    cuerpo = [_nodo("msg", "Mensaje + teléfono", "regla", True, forma="oval"),
+              _nodo("e2", "Filtro, padrón y\\nLLM → JSON validado (E2)", "llm", True),
+              _nodo("ruta", "Enrutador (E4)\\n" + (motivo.split(":")[0] if motivo else "regla en código"), "regla", True),
+              _nodo("wf", "Workflow (E3-A)\\n+ RAG (E3-B)", "regla", camino == "workflow"),
+              _nodo("ag", "Agente (E3-C)", "llm", camino == "agente"),
+              _nodo("resp", "Respuesta + registro", "ok", camino is not None, forma="oval"),
+              _arista("msg", "e2", True), _arista("e2", "ruta", True),
+              _arista("ruta", "wf", camino == "workflow", "un pedido · reintegro\\nemergencia · error"),
+              _arista("ruta", "ag", camino == "agente", "más de un pedido"),
+              _arista("wf", "resp", camino == "workflow"), _arista("ag", "resp", camino == "agente")]
+    return _grafo(cuerpo, "LR")
 
 
 # ── El sistema completo (página de inicio) ─────────────────────────────────

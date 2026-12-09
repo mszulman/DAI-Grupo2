@@ -1,7 +1,7 @@
 # Demo visual — Administración Ombú
 
 Una app local con [Streamlit](https://streamlit.io) para **probar cada parte del sistema** de las Entregas 2 y 3
-y **ver qué está pasando**: en qué paso del workflow va un mensaje, qué recuperó el RAG, qué herramientas eligió
+y **ver qué está pasando**, incluido el sistema integrado de la Entrega 4: en qué paso del workflow va un mensaje, qué recuperó el RAG, qué herramientas eligió
 el agente y dónde se pausó para la aprobación humana.
 
 No agrega lógica nueva: llama a los mismos módulos de `entrega_3/ombu/` que usan los runners y los tests.
@@ -22,6 +22,7 @@ Se abre sola en el navegador (`http://localhost:8501`). Para cortarla: `Ctrl+C` 
 | Pestaña | Qué se prueba | Qué se ve |
 |---|---|---|
 | 🏠 Inicio | — | Diagrama del sistema completo e historial de lo que probaste en la sesión |
+| ⭐ Integrado (E4) | `atender()` de la Entrega 4: el enrutador elige workflow o agente | El camino elegido y la regla que lo decidió, el mapa del componente que atendió, la evaluación contra la matriz de pruebas y la tabla de trazabilidad de la sesión |
 | 1 · Extractor | `procesar_mensaje` (Entrega 2) | El pipeline recepción → emergencias → padrón → LLM → JSON → Pydantic → reglas, marcando **dónde se detuvo** y con qué tipo de error |
 | 2 · Workflow | `workflow_reclamo` (Entrega 3, A y B) | El mapa de los 11 pasos con el recorrido en verde, una **animación automática** paso a paso (con pausa configurable, repetir y saltar al final), el estado final contra el esperado, la respuesta al vecino y la traza |
 | 3 · RAG | `buscar` y `responder_consulta` (Entrega 3, B) | Similitud de cada fragmento contra el **umbral** (gráfico), efecto del filtro por edificio y vigencia, y la respuesta **con y sin grounding** lado a lado |

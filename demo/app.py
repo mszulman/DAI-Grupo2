@@ -24,6 +24,8 @@ E3 = RAIZ / "entrega_3"
 sys.path.insert(0, str(E3))
 sys.path.insert(0, str(E3 / "tests"))          # para los embeddings de juguete (sin descargar el modelo)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+E4 = RAIZ / "entrega_4"
+sys.path.insert(0, str(E4))
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage  # noqa: E402
 from langgraph.types import Command  # noqa: E402
@@ -36,12 +38,15 @@ from ombu.llm import modelo_configurado  # noqa: E402
 from ombu.registro import RegistroReclamos  # noqa: E402
 from ombu.reglas import cargar_padron  # noqa: E402
 from ombu.workflow import workflow_reclamo  # noqa: E402
+from integracion import enrutador  # noqa: E402
+from integracion.trazabilidad import RegistroInteracciones  # noqa: E402
+from main import evaluar  # noqa: E402
 
 st.set_page_config(page_title="Ombú · demo del asistente de reclamos", page_icon="🏢", layout="wide")
 
 ICONOS = {"LLM": "🤖", "Regla": "📏", "Herramienta": "🔧", "Humano": "🙋", "LLM + Regla": "🤖📏", "RAG": "📚",
           "Herramienta (sensor)": "🔍", "Herramienta (actuador)": "✍️"}
-MODULOS_CON_PROVEEDOR = (extractor, redactor, rag, agente_mod)
+MODULOS_CON_PROVEEDOR = (extractor, redactor, rag, agente_mod, enrutador)
 DETECTAR_ORIGINAL = config.detectar_proveedor
 
 
@@ -96,6 +101,7 @@ def etiqueta_de(telefono: str) -> str:
 ss = st.session_state
 ss.setdefault("registro", RegistroReclamos.desde_archivo())
 ss.setdefault("historial", [])
+ss.setdefault("interacciones", RegistroInteracciones())        # trazabilidad de la Entrega 4, en memoria
 
 
 def registrar_en_historial(componente: str, mensaje: str, estado: str) -> None:
@@ -185,7 +191,7 @@ def chips_estado(estado: str) -> None:
 # ── Pestañas ────────────────────────────────────────────────────────────────
 
 st.title("🏢 Administración Ombú · asistente de reclamos")
-pestanas = st.tabs(["🏠 Inicio", "1 · Extractor", "2 · Workflow", "3 · RAG", "4 · Agente", "📋 Registro y padrón",
+pestanas = st.tabs(["🏠 Inicio", "⭐ Integrado (E4)", "1 · Extractor", "2 · Workflow", "3 · RAG", "4 · Agente", "📋 Registro y padrón",
                     "📁 Corridas guardadas"])
 
 
@@ -195,7 +201,9 @@ with pestanas[0]:
     col1, col2 = st.columns([3, 2])
     with col1:
         st.markdown("""
-**Cómo usar esta demo.** Cada pestaña prueba una parte con el código real de `entrega_3/`:
+**Cómo usar esta demo.** La pestaña **⭐ Integrado** es el sistema completo de la Entrega 4: un mensaje
+entra, el enrutador decide si va al workflow o al agente, y la interacción queda registrada. Las otras
+pestañas prueban cada parte por separado, con el código real de `entrega_3/`:
 
 1. **Extractor** (Entrega 2): un mensaje → intención y datos en JSON validado, etapa por etapa.
 2. **Workflow** (Entrega 3, Partes A y B): el recorrido completo de un reclamo, con el mapa de los 11 pasos
@@ -212,6 +220,80 @@ registro de reclamos es compartido entre pestañas: si registrás un reclamo en 
             st.dataframe(pd.DataFrame(ss.historial), hide_index=True, width="stretch")
     with col2:
         st.graphviz_chart(diagramas.diagrama_sistema(), width="stretch")
+
+
+# ═══ ⭐ Integrado (Entrega 4) ════════════════════════════════════════════════
+
+MATRIZ = json.loads((E4 / "datos" / "matriz.json").read_text(encoding="utf-8"))
+
+
+def cargar_caso_integrado():
+    valor = ss["in-caso"]
+    c = next((x for x in MATRIZ if valor.startswith(x["id"])), None)
+    ss["in-caso-elegido"] = c
+    if c:
+        ss["in-msg"], ss["in-vecino"] = c["mensaje"], etiqueta_de(c["telefono"])
+
+
+with pestanas[1]:
+    st.subheader("El sistema integrado: un mensaje, el enrutador y la respuesta")
+    st.caption("Entrega 4 · `entrega_4/integracion/enrutador.py`. Se interpreta una sola vez; una regla en código "
+               "decide el camino; el agente corre con la política `validar` (mismo control que el workflow).")
+    st.selectbox("Cargar un caso de la matriz de pruebas",
+                 ["— escribir un mensaje propio —"] + [f"{c['id']} · {c['tipo']} · {c['que_prueba'][:70]}" for c in MATRIZ],
+                 key="in-caso", on_change=cargar_caso_integrado)
+    ss.setdefault("in-msg", "")
+    mensaje = st.text_area("Mensaje del vecino", key="in-msg", height=90)
+    vecino = st.selectbox("¿Desde qué teléfono escribe?", list(vecinos()), key="in-vecino")
+    caso = ss.get("in-caso-elegido")
+    if caso and caso["mensaje"] != mensaje:
+        caso = None                                   # editó el mensaje: ya no es el caso de la matriz
+    if st.button("▶️ Atender", type="primary", key="in-run"):
+        if simular and not caso:
+            st.warning("En modo simulación solo corren los casos de la matriz (el LLM sigue su respuesta de ejemplo).")
+        else:
+            with st.spinner("Atendiendo..."):
+                try:
+                    ss["in-res"] = enrutador.atender(mensaje, vecinos()[vecino], ss.registro,
+                                                     interacciones=ss.interacciones,
+                                                     simulacion=caso["simulacion"] if caso else None,
+                                                     guion=caso.get("guion") if caso else None, base=base,
+                                                     fecha=fecha, caso=caso["id"] if caso else None)
+                    ss["in-caso-corrido"] = caso
+                    if caso:
+                        ss.interacciones.evaluar_ultima(evaluar(caso, ss["in-res"])[0])
+                    registrar_en_historial("Integrado", mensaje, ss["in-res"]["estado"])
+                except Exception as e:
+                    ss["in-res"] = None
+                    st.exception(e)
+    res = ss.get("in-res")
+    if res:
+        st.graphviz_chart(diagramas.diagrama_enrutador(res["camino"], res["motivo_ruta"]), width="stretch")
+        st.info(f"**Camino: {res['camino']}** · regla {res['motivo_ruta']} · {res['duracion_seg']} s")
+        mapa, detalle = st.columns([2, 3]) if res["camino"] == "workflow" else (st.container(), st.container())
+        with mapa:
+            if res["camino"] == "workflow":
+                st.graphviz_chart(diagramas.diagrama_workflow(res["traza"], res["estado"]), width="stretch")
+            else:
+                st.graphviz_chart(diagramas.diagrama_agente(res["traza"], False, res["estado"]), width="stretch")
+        with detalle:
+            chips_estado(res["estado"])
+            corrido = ss.get("in-caso-corrido")
+            if corrido:
+                resultado, fallas = evaluar(corrido, res)
+                marca = {"correcto": "✅", "parcial": "🟡", "incorrecto": "❌"}[resultado]
+                st.write(f"Matriz {corrido['id']}: **{resultado}** {marca}" + (f" · {'; '.join(fallas)}" if fallas else ""))
+            respuesta_al_vecino(res["respuesta"]["texto"], res["respuesta"]["origen"])
+            if res.get("interpretacion"):
+                with st.expander("Lo que interpretó el LLM (JSON validado)"):
+                    st.json(res["interpretacion"])
+            tabla_traza(res["traza"], con_paso=res["camino"] == "workflow")
+    if ss.interacciones.interacciones:
+        st.markdown("**Trazabilidad (Parte C.1): las interacciones de esta sesión**")
+        st.dataframe(pd.DataFrame([{k: i[k] for k in ("fecha", "caso", "telefono", "consulta", "camino", "estado",
+                                                       "duracion_seg", "resultado")} |
+                                   {"prompt": i["version_prompt"]["extraccion"]} for i in reversed(ss.interacciones.interacciones)]),
+                     hide_index=True, width="stretch")
 
 
 # ═══ 1 · Extractor ══════════════════════════════════════════════════════════
@@ -231,7 +313,7 @@ def cargar_caso_extractor(casos, valor, opciones):
         ss["ex-msg"], ss["ex-vecino"], ss["ex-sim"] = c["mensaje"], etiqueta_de(c["telefono"]), c["simulacion"]
 
 
-with pestanas[1]:
+with pestanas[2]:
     st.subheader("Extractor: del mensaje al JSON validado")
     st.caption("Recepción → filtro de emergencias (sin LLM) → padrón → LLM → ¿es JSON? → contrato (Pydantic) → reglas.")
     selector_de_caso("ex", "lote_workflow.json", cargar_caso_extractor)
@@ -283,7 +365,7 @@ def cargar_caso_workflow(casos, valor, opciones):
         ss["wf-esperado"] = None
 
 
-with pestanas[2]:
+with pestanas[3]:
     st.subheader("Workflow: el recorrido completo de un reclamo")
     st.caption("El orden de los pasos lo fija el código. Probá un caso del lote o escribí uno; el registro se "
                "mantiene entre corridas (mandá dos veces el mismo reclamo y vas a ver el aviso sumado).")
@@ -365,7 +447,7 @@ with pestanas[2]:
 
 # ═══ 3 · RAG ════════════════════════════════════════════════════════════════
 
-with pestanas[3]:
+with pestanas[4]:
     st.subheader("RAG: qué recupera una pregunta del reglamento")
     st.caption(f"Base: `{base.embeddings.nombre}` · {len(base.documentos())} documentos · umbral **{base.umbral}** "
                "(cambialo en la barra lateral).")
@@ -475,7 +557,7 @@ def decidir(aprobado: bool) -> None:
         registrar_en_historial("Agente", ss["ag-msg-corrido"], ss["ag-salida"].get("estado", ""))
 
 
-with pestanas[4]:
+with pestanas[5]:
     st.subheader("Agente (LangGraph): el modelo elige las herramientas, el grafo pone los límites")
     st.caption("Sensores sin permiso; el actuador `registrar_reclamo` pausa el grafo hasta que vos decidís. "
                f"Máximo {agente_mod.MAX_ITERACIONES} vueltas · prompt `{agente_mod.PROMPT_VERSION}`.")
@@ -535,7 +617,7 @@ with pestanas[4]:
 
 # ═══ Registro y padrón ══════════════════════════════════════════════════════
 
-with pestanas[5]:
+with pestanas[6]:
     st.subheader("Registro de reclamos (en memoria)")
     originales = {r["numero"] for r in RegistroReclamos.desde_archivo()._reclamos}
     filas = [{"N°": r["numero"], "Nuevo": "🆕" if r["numero"] not in originales else "", "Unidad": r["uf_id"],
@@ -552,7 +634,7 @@ with pestanas[5]:
 
 # ═══ Corridas guardadas ═════════════════════════════════════════════════════
 
-with pestanas[6]:
+with pestanas[7]:
     st.subheader("Corridas guardadas en `entrega_3/salidas/`")
     st.caption("La evidencia de los informes. Sirve también como plan B para una demo en vivo.")
     archivos = sorted((E3 / "salidas").glob("*.json"), reverse=True)
