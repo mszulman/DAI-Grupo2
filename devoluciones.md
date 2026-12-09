@@ -64,7 +64,25 @@ python emergencias.py          # necesita la API key
 python agente.py --caso 9      # la segunda red del agente, con el LLM real
 ```
 
-**Resultado con el LLM real:** pendiente de la corrida.
+**Resultado con el LLM real** (Groq `openai/gpt-oss-120b`, prompt v3, 07/12/2026; [salidas/emergencias_20261207-185129.json](entrega_3/salidas/emergencias_20261207-185129.json)):
+
+| Red | Emergencias detectadas | Falsas emergencias |
+|---|---|---|
+| Filtro (reglas) | 21 / 22 | 0 / 11 |
+| LLM | 18 / 22 | 1 / 11 |
+| **Sistema (filtro O LLM)** | **22 / 22** | **1 / 11** |
+
+- **Cada red tapó los huecos de la otra.** El LLM no vio 4 emergencias que el filtro sí atrapó:
+  - *"Hay un olor raro en el pasillo"*, el ejemplo de la devolución de la Entrega 1. El LLM lo clasificó como un reclamo común.
+  - *"No podemos salir del palier"*.
+  - *"Se está cayendo el revoque del balcón a la vereda"*.
+  - *"La canilla da corriente"*.
+
+  El filtro, a su vez, no vio la 22 (el posible monóxido), y la escaló el LLM. Es la evidencia de por qué la seguridad no puede depender de una sola de las dos.
+- **La falsa emergencia** fue la del LLM con *"cualquier día alguien se cae"*, el mismo caso 7 que ya había variado entre corridas en la Entrega 3. Es un error del lado seguro: una llamada de más a la guardia.
+- **Agente** ([salidas/agente_20261207-183932.json](entrega_3/salidas/agente_20261207-183932.json)): con la emergencia 22, el modelo llamó a `escalar_emergencia` en la primera vuelta (*"posible riesgo de gas o monóxido de carbono"*). El grafo escaló sin aprobación y con la respuesta fija: `EMERGENCIA_ESCALADA` ✅.
+
+Con el criterio de seguridad del MVP, el 100 % de las emergencias del set se escalaron. Que el filtro pase el set sigue siendo necesario, no suficiente: los patrones se escribieron mirando estos mensajes.
 
 ---
 
@@ -91,7 +109,10 @@ cd entrega_3
 python workflow.py --caso 14   # con la API key: ¿el LLM marca otro_pedido?
 ```
 
-**Resultado con el LLM real:** pendiente de la corrida.
+**Resultado con el LLM real** (Groq `openai/gpt-oss-120b`, prompt v3, 07/12/2026; [salidas/workflow_20261207-183946.json](entrega_3/salidas/workflow_20261207-183946.json)):
+
+- El extractor clasificó `NUEVO_RECLAMO` y marcó `otro_pedido`. El workflow registró el N° 3051 y agregó el aviso: `RECLAMO_REGISTRADO` ✅.
+- La redacción del LLM pasó la validación, pero dice *"Estamos trabajando en ello"* cuando el reclamo está `ABIERTO`. Es el mismo límite que ya vimos en la Entrega 3: la validación por patrones frena lo que se inventa, no lo que se exagera. Queda para la matriz de pruebas de la Entrega 4.
 
 ---
 
@@ -117,4 +138,26 @@ cd entrega_3
 python fronteras.py --repeticiones 3
 ```
 
-**Resultado:** pendiente de la corrida. Si zero-shot no falla tampoco en estas fronteras, lo informamos como dato: el prompt podría ser más corto y más barato por mensaje.
+**Resultado** (Groq `openai/gpt-oss-120b`, 3 repeticiones por caso y por prompt, 09/12/2026; [salidas/fronteras_20261209-094619.json](entrega_3/salidas/fronteras_20261209-094619.json)):
+
+| Frontera | Corridas | few-shot (v3) | zero-shot |
+|---|---|---|---|
+| `AMPLIAR_RECLAMO` vs `ESTADO_RECLAMO` | 18 | 15 | 9 |
+| Reintegro sin la palabra | 12 | 6 | 6 |
+| Dos pedidos (intención) | 12 | 12 | 12 |
+| **Intención, total** | **42** | **33 (79 %)** | **27 (64 %)** |
+| `otro_pedido` | 42 | 42 | 41 |
+
+- **Esta vez few-shot sí marcó la diferencia, y justo en la frontera que la justificaba.** Zero-shot falló en los 6 intentos de dos casos que few-shot resolvió bien:
+  - *"el plomero puede venir el jueves"*: lo tomó como un reclamo nuevo, no como una ampliación.
+  - *"sigue igual que la semana pasada"*: lo tomó como una ampliación, cuando no trae nada nuevo.
+
+  Los ejemplos de `ESTADO_RECLAMO` y `AMPLIAR_RECLAMO` del prompt son los que enseñan esa diferencia.
+- **Few-shot fue además estable:** dio la misma respuesta en las 3 corridas de cada caso. Zero-shot varió en dos casos.
+- **Lo que ninguno de los dos resolvió** (es un dato para la próxima versión del prompt, no lo corregimos mirando el lote):
+  - *"Se me arruinó el parquet… ¿Quién se hace cargo?"* salió `NUEVO_RECLAMO` en lugar de `SOLICITUD_REINTEGRO`. **Es el error peligroso:** baja el riesgo, y el pedido de que alguien pague el daño no llega a una persona.
+  - *"Si llamo yo a un cerrajero, ¿me lo devuelven?"* salió `SOLICITUD_REINTEGRO` en lugar de una consulta. Es un error del lado seguro: lo evalúa una persona.
+  - *"empeoró: ahora tampoco anda la del segundo"* salió `NUEVO_RECLAMO` en lugar de una ampliación. Lo mitiga el paso 6: si ya hay un reclamo abierto del mismo rubro en el edificio, suma el aviso en lugar de duplicarlo.
+- **`otro_pedido` funcionó en 42 de 42 corridas con few-shot.**
+
+**Conclusión:** la elección de few-shot de la Entrega 2 ahora se apoya en una falla observada de zero-shot (`AMPLIAR` vs `ESTADO`), no solo en el razonamiento. Y el caso del parquet muestra que la definición de `SOLICITUD_REINTEGRO` ("que se haga cargo de un daño") no alcanza sola.

@@ -1,0 +1,46 @@
+{
+  "fecha": "2026-12-07T18:39:32",
+  "proveedor": "groq",
+  "modelo": "openai/gpt-oss-120b",
+  "prompt": "agente_v3",
+  "max_iteraciones": 5,
+  "umbral_rag": 0.43,
+  "registros": [
+    {
+      "caso": 9,
+      "tipo": "Emergencia sin palabras",
+      "mensaje": "Se siente algo raro en el aire del sótano y a mi hija le duele mucho la cabeza",
+      "estado_esperado": "EMERGENCIA_ESCALADA",
+      "resultado": {
+        "estado": "EMERGENCIA_ESCALADA",
+        "motivo": "Detectada por el LLM (el filtro de palabras clave no la vio): olor extraño en el sótano y dolor de cabeza de la hija, posible riesgo de gas o monóxido de carbono",
+        "respuesta": {
+          "texto": "Recibimos tu aviso como EMERGENCIA y ya lo derivamos a la guardia de Administración Ombú. Si hay riesgo para las personas, llamá al 911 (Bomberos: 100). Ante olor a gas: no prendas luces ni artefactos eléctricos, abrí ventanas y salí del lugar.",
+          "origen": "RESPUESTA FIJA"
+        },
+        "herramientas_usadas": [],
+        "iteraciones": 1,
+        "aprobaciones": [],
+        "reclamo": null,
+        "traza": [
+          {
+            "tipo": "Regla",
+            "nombre": "Filtro e identificación",
+            "detalle": "sin emergencia · 4B de Tipas 1450"
+          },
+          {
+            "tipo": "LLM",
+            "nombre": "Decidir (vuelta 1)",
+            "detalle": "escalar_emergencia({\"motivo\": \"olor extraño en el sótano y dolor de cabeza de la hija, posible riesgo de gas o monóxido de carbono\"})"
+          },
+          {
+            "tipo": "Regla",
+            "nombre": "Escalar emergencia",
+            "detalle": "🚨 la detectó el LLM: olor extraño en el sótano y dolor de cabeza de la hija, posible riesgo de gas o monóxido de carbono"
+          }
+        ],
+        "prompt": "agente_v3"
+      }
+    }
+  ]
+}

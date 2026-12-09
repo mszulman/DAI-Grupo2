@@ -1,0 +1,115 @@
+{
+  "fecha": "2026-12-07T18:39:46",
+  "proveedor": "groq",
+  "modelo": "openai/gpt-oss-120b",
+  "prompt_extraccion": "v3",
+  "umbral_rag": 0.43,
+  "registros": [
+    {
+      "caso": 14,
+      "tipo": "Dos pedidos",
+      "mensaje": "Se rompió el portero eléctrico del edificio, no suena el timbre. Y otra cosa: ¿qué pasó con lo de la filtración del baño?",
+      "estado_esperado": "RECLAMO_REGISTRADO",
+      "resultado": {
+        "estado": "RECLAMO_REGISTRADO",
+        "respuesta": {
+          "texto": "Se registró tu reclamo N° 3051: portero eléctrico roto, no suena el timbre. Estamos trabajando en ello y te mantendremos al tanto del avance. Tu mensaje traía otro pedido más. Para no mezclarlos, mandalo en un mensaje aparte y lo atendemos por separado.",
+          "origen": "LLM (groq)"
+        },
+        "traza": [
+          {
+            "paso": "1",
+            "tipo": "Regla",
+            "nombre": "Recepción",
+            "resultado": "✅ mensaje con texto"
+          },
+          {
+            "paso": "3",
+            "tipo": "Regla",
+            "nombre": "Filtro de emergencias",
+            "resultado": "sin coincidencias"
+          },
+          {
+            "paso": "2",
+            "tipo": "Regla",
+            "nombre": "Identificar al vecino en el padrón",
+            "resultado": "✅ teléfono registrado"
+          },
+          {
+            "paso": "4",
+            "tipo": "LLM",
+            "nombre": "Interpretar el mensaje",
+            "resultado": "intención = NUEVO_RECLAMO · ✋ trae otro pedido"
+          },
+          {
+            "paso": "5",
+            "tipo": "Regla",
+            "nombre": "Validar contrato y unidad",
+            "resultado": "✅ TIP1450-4B"
+          },
+          {
+            "paso": "—",
+            "tipo": "Regla",
+            "nombre": "Enrutar por intención",
+            "resultado": "NUEVO_RECLAMO → flujo de nuevo_reclamo"
+          },
+          {
+            "paso": "6",
+            "tipo": "Herramienta",
+            "nombre": "Buscar duplicado (sensor)",
+            "resultado": "no hay un reclamo abierto por esto"
+          },
+          {
+            "paso": "7",
+            "tipo": "Regla",
+            "nombre": "Calcular prioridad",
+            "resultado": "MEDIA (afecta un espacio común)"
+          },
+          {
+            "paso": "7",
+            "tipo": "Herramienta",
+            "nombre": "Registrar reclamo (actuador)",
+            "resultado": "N° 3051"
+          },
+          {
+            "paso": "9",
+            "tipo": "LLM",
+            "nombre": "Redactar la respuesta",
+            "resultado": "LLM (groq)"
+          },
+          {
+            "paso": "10",
+            "tipo": "Regla",
+            "nombre": "Validar la salida",
+            "resultado": "✅ sin datos inventados"
+          },
+          {
+            "paso": "10",
+            "tipo": "Regla",
+            "nombre": "Aviso de otro pedido",
+            "resultado": "✋ traía otro pedido: se le pide que lo mande aparte"
+          },
+          {
+            "paso": "11",
+            "tipo": "Regla",
+            "nombre": "Enviar y registrar la interacción",
+            "resultado": "estado RECLAMO_REGISTRADO"
+          }
+        ],
+        "reclamo": {
+          "numero": "3051",
+          "uf_id": "TIP1450-4B",
+          "consorcio": "Tipas 1450",
+          "rubro": "electricidad",
+          "ubicacion": "espacio_comun",
+          "descripcion": "Portero eléctrico roto, no suena el timbre",
+          "prioridad": "MEDIA",
+          "estado": "ABIERTO",
+          "fecha_alta": "2026-12-07",
+          "avisos": [],
+          "notas": []
+        }
+      }
+    }
+  ]
+}
