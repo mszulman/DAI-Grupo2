@@ -18,7 +18,7 @@ TP Integrador — Microcredencial #2: Diseño de Aplicaciones Inteligentes (Inst
 | [Entrega 1](entrega_1/informe.md) | Diagnóstico y concepto de solución (con [adenda de alcance](entrega_1/informe.md#adenda--cambio-de-alcance-vigente-desde-la-entrega-2)) | Completo |
 | [Entrega 2](entrega_2/informe.md) | Prompt versionado + API real + JSON validado ([resultados del lote](entrega_2/resultados_lote.md)) | Completo |
 | [Entrega 3](entrega_3/informe.md) | Workflow encadenado + RAG + agente | Completa (Partes A, B y C; Hitos 1 y 2) |
-| Entrega 4 | Integración, guardrails y ficha de riesgos | — |
+| [Entrega 4](entrega_4/informe.md) | Integración punta a punta, [matriz de pruebas](entrega_4/matriz_pruebas.md), guardrails y [ficha de riesgos](entrega_4/ficha_riesgos.md) | En curso (falta la corrida de la matriz) |
 
 ## Devoluciones
 
