@@ -1,0 +1,2 @@
+# La Entrega 4 usa el código de la Entrega 3 (entrega_3/ombu): mismas dependencias
+-r ../entrega_3/requirements.txt

@@ -21,6 +21,8 @@ material/
 
 # Corridas de prueba sin API (no son evidencia) y borradores
 **/salidas/*_SIMULACION*.json
+**/salidas/*_SIMULACION*.jsonl
+**/salidas/*_SIMULACION*.md
 **/salidas/resultados_lote_borrador.md
 
 # Índice vectorial del RAG: se regenera desde el corpus (python rag.py indexar)
