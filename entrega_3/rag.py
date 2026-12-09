@@ -10,6 +10,7 @@ Uso (desde la carpeta entrega_3/):
                                                              y los reglamentos de otros edificios
     python rag.py preguntar "..." --edificio TIP1450       → RAG completo: recuperar + responder
     python rag.py calibrar                                 → similitudes de preguntas dentro y fuera del corpus
+    python rag.py calibrar --archivo ../entrega_4/datos/calibracion_ampliada.json  → el set ampliado (Entrega 4)
     python rag.py comparar                                 → B.3: sin grounding vs. con RAG (necesita API key)
 
 La búsqueda usa embeddings locales (sin API key). La primera vez se descarga el modelo (~640 MB).
@@ -21,6 +22,7 @@ import json
 import os
 import time
 from datetime import datetime
+from pathlib import Path
 
 from ombu.base_conocimiento import K, base_por_defecto, filtro_para
 from ombu.config import RAIZ_PROYECTO, detectar_proveedor
@@ -28,6 +30,7 @@ from ombu.llm import modelo_configurado
 from ombu.rag import responder_consulta, responder_sin_grounding
 
 PAUSA_SEGUNDOS = float(os.getenv("PAUSA_SEGUNDOS", "4"))
+MARGEN_ZONA_GRIS = 0.03
 EDIFICIOS = ("TIP1450", "CEI0880")
 
 
@@ -93,10 +96,11 @@ def cmd_preguntar(args) -> None:
     print(f"\n  ✉️  {r['texto'] or '(no se envía: ' + r.get('texto_rechazado', '')[:200] + ')'}")
 
 
-def cmd_calibrar(_args) -> None:
+def cmd_calibrar(args) -> None:
     """Similitud del documento correcto (preguntas del corpus) vs. del mejor candidato (preguntas de afuera)."""
     base = base_por_defecto()
-    preguntas = json.loads((RAIZ_PROYECTO / "datos" / "preguntas_calibracion.json").read_text(encoding="utf-8"))
+    archivo = Path(args.archivo) if args.archivo else RAIZ_PROYECTO / "datos" / "preguntas_calibracion.json"
+    preguntas = json.loads(archivo.read_text(encoding="utf-8"))
     titulo(f"CALIBRAR EL UMBRAL · {base.embeddings.nombre} · umbral actual {base.umbral}")
     filas, dentro, fuera = [], [], []
     for p in preguntas:
@@ -120,6 +124,12 @@ def cmd_calibrar(_args) -> None:
     minimo_dentro, maximo_fuera = (min(dentro) if dentro else None), max(fuera)
     print(f"\n  Preguntas del corpus:  el documento correcto saca {minimo_dentro} como mínimo")
     print(f"  Preguntas de afuera:   el mejor candidato saca {maximo_fuera} como máximo")
+    # Con el umbral actual: ¿cuántas quedan del lado equivocado, y cuántas cerca del corte?
+    falsos_neg = sum(1 for s in dentro if s < base.umbral) + sum(1 for f in filas if f["esperado"] and f["similitud_esperado_o_mejor"] is None)
+    falsos_pos = sum(1 for s in fuera if s >= base.umbral)
+    cerca = sum(1 for s in dentro + fuera if abs(s - base.umbral) <= MARGEN_ZONA_GRIS)
+    print(f"  Con el umbral {base.umbral}: {falsos_neg}/{len([f for f in filas if f['esperado']])} del corpus quedan abajo · "
+          f"{falsos_pos}/{len(fuera)} de afuera quedan arriba · {cerca} a ±{MARGEN_ZONA_GRIS} del corte")
     if minimo_dentro is not None and minimo_dentro > maximo_fuera:
         sugerido = round((minimo_dentro + maximo_fuera) / 2, 2)
         print(f"  ➜ Se separan bien. Umbral sugerido (punto medio): {sugerido}")
@@ -127,8 +137,11 @@ def cmd_calibrar(_args) -> None:
         sugerido = None
         print("  ➜ Se superponen: ningún umbral separa todo. Hay que mejorar las descripciones del corpus "
               "o aceptar el error y que lo frene la segunda capa (el prompt y la validación de citas).")
-    guardar("rag_calibracion", {**datos_corrida(), "minimo_dentro": minimo_dentro, "maximo_fuera": maximo_fuera,
-                                "umbral_sugerido": sugerido, "preguntas": filas})
+    guardar("rag_calibracion", {**datos_corrida(), "archivo": archivo.name, "minimo_dentro": minimo_dentro,
+                                "maximo_fuera": maximo_fuera, "umbral_sugerido": sugerido,
+                                "con_el_umbral_actual": {"falsos_negativos": falsos_neg, "falsos_positivos": falsos_pos,
+                                                         "a_menos_de_margen": cerca, "margen": MARGEN_ZONA_GRIS},
+                                "preguntas": filas})
 
 
 def cmd_comparar(_args) -> None:
@@ -171,7 +184,9 @@ if __name__ == "__main__":
         if nombre == "buscar":
             p.add_argument("--todas", action="store_true", help="sin ningún filtro (demo del filtrado híbrido)")
         p.set_defaults(f=funcion)
-    sub.add_parser("calibrar", help="medir similitudes para elegir el umbral").set_defaults(f=cmd_calibrar)
+    p_cal = sub.add_parser("calibrar", help="medir similitudes para elegir el umbral")
+    p_cal.add_argument("--archivo", help="otro set de preguntas (por ejemplo ../entrega_4/datos/calibracion_ampliada.json)")
+    p_cal.set_defaults(f=cmd_calibrar)
     sub.add_parser("comparar", help="B.3: sin grounding vs. con RAG").set_defaults(f=cmd_comparar)
     args = parser.parse_args()
     args.f(args)

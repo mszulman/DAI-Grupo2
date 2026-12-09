@@ -35,6 +35,8 @@ GUIONES = re.compile(r"[\u2010-\u2015\u2212]")      # ‐ ‑ ‒ – — ― �
 def normalizar_guiones(texto: str) -> str:
     """"REG‑TIP‑OBRAS" (con guiones no separables) → "REG-TIP-OBRAS": si no, la cita no se reconoce y no se valida."""
     return GUIONES.sub("-", texto)
+PROMPT_RAG = "rag_v1"
+
 # Lo que una respuesta del RAG nunca puede decir, aunque "suene" a lo que dice el reglamento.
 PATRONES_PROHIBIDOS = [
     r"(?<!no )\b(esta|fue|queda|quedo) (aprobad|confirmad)",
@@ -114,7 +116,7 @@ def responder_consulta(pregunta: str, edificios: Optional[list[str]],
     else:
         nombre, key = proveedor
         try:
-            texto = llamar_con_reintentos(_leer_prompt("rag_v1"),
+            texto = llamar_con_reintentos(_leer_prompt(PROMPT_RAG),
                                           armar_mensaje_usuario(pregunta, formatear_contexto(usados)),
                                           nombre, key, json_mode=False, temperatura=0).strip()
         except urllib.error.HTTPError as e:

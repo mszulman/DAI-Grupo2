@@ -1,0 +1,302 @@
+[
+  {
+    "pregunta": "¿Cuánto tardan en mandar a alguien si se rompe el ascensor?",
+    "edificio": "TIP1450",
+    "esperado": "POL-PLAZOS",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Quién paga el arreglo de la canilla de mi cocina?",
+    "edificio": "TIP1450",
+    "esperado": "POL-RESP-UNIDAD",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿La bomba de agua del edificio la paga el consorcio?",
+    "edificio": "CEI0880",
+    "esperado": "POL-RESP-COMUN",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "Me cae agua del techo del baño y viene del departamento de arriba, ¿quién se encarga?",
+    "edificio": "TIP1450",
+    "esperado": "POL-FILTRACIONES",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "Si llamo yo a un plomero por un problema del edificio, ¿me devuelven la plata?",
+    "edificio": "CEI0880",
+    "esperado": "POL-REINTEGRO",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Puedo hacer venir al albañil un sábado?",
+    "edificio": "CEI0880",
+    "esperado": "REG-CEI-OBRAS",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Puedo hacer venir al albañil un sábado?",
+    "edificio": "TIP1450",
+    "esperado": "REG-TIP-OBRAS",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "Alquilo el departamento, ¿puedo reclamar por la luz del pasillo?",
+    "edificio": "CEI0880",
+    "esperado": "POL-INQUILINOS",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Cómo hago para que me den un número de reclamo?",
+    "edificio": "TIP1450",
+    "esperado": "POL-CANAL",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Por qué mi reclamo por la pintura quedó con prioridad baja?",
+    "edificio": "TIP1450",
+    "esperado": "POL-PRIORIDAD",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Puedo poner el equipo de aire acondicionado en la terraza?",
+    "edificio": "TIP1450",
+    "esperado": "REG-TIP-TERRAZA",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "Siento olor a gas en la cocina, ¿qué tengo que hacer?",
+    "edificio": "CEI0880",
+    "esperado": "POL-EMERGENCIA",
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Puedo tener un perro en el departamento?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Aceptan pagar las expensas con tarjeta de crédito?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Cuándo es la próxima asamblea de propietarios?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Se puede usar la parrilla de la terraza el fin de semana?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 3"
+  },
+  {
+    "pregunta": "¿Cuánto tarda un reclamo urgente?",
+    "edificio": "TIP1450",
+    "esperado": "POL-PLAZOS",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿En cuánto vienen por una pérdida de agua?",
+    "edificio": "CEI0880",
+    "esperado": "POL-PLAZOS",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Qué reclamos tienen prioridad alta?",
+    "edificio": "TIP1450",
+    "esperado": "POL-PRIORIDAD",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Por qué mi reclamo quedó con prioridad media?",
+    "edificio": "CEI0880",
+    "esperado": "POL-PRIORIDAD",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Qué cuenta como emergencia?",
+    "edificio": "TIP1450",
+    "esperado": "POL-EMERGENCIA",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿El arreglo del calefón lo pago yo?",
+    "edificio": "CEI0880",
+    "esperado": "POL-RESP-UNIDAD",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Quién paga si se rompe el ascensor?",
+    "edificio": "TIP1450",
+    "esperado": "POL-RESP-COMUN",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Las cañerías generales las arregla el consorcio?",
+    "edificio": "CEI0880",
+    "esperado": "POL-RESP-COMUN",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "El de arriba me está mojando el techo, ¿qué hago?",
+    "edificio": "TIP1450",
+    "esperado": "POL-FILTRACIONES",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Quién paga la humedad que viene del otro depto?",
+    "edificio": "CEI0880",
+    "esperado": "POL-FILTRACIONES",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Me devuelven lo que gasté en el cerrajero?",
+    "edificio": "TIP1450",
+    "esperado": "POL-REINTEGRO",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Cómo pido que me reintegren un gasto?",
+    "edificio": "CEI0880",
+    "esperado": "POL-REINTEGRO",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "Soy inquilino, ¿puedo hacer un reclamo?",
+    "edificio": "CEI0880",
+    "esperado": "POL-INQUILINOS",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Por dónde hago un reclamo?",
+    "edificio": "TIP1450",
+    "esperado": "POL-CANAL",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo subir a la terraza?",
+    "edificio": "TIP1450",
+    "esperado": "REG-TIP-TERRAZA",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo poner una antena en la terraza?",
+    "edificio": "TIP1450",
+    "esperado": "REG-TIP-TERRAZA",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿A qué hora pueden venir los obreros?",
+    "edificio": "CEI0880",
+    "esperado": "REG-CEI-OBRAS",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Se puede hacer ruido el domingo por una obra?",
+    "edificio": "TIP1450",
+    "esperado": "REG-TIP-OBRAS",
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo dejar el auto de una visita en la cochera?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4 (devolución de la Entrega 3)"
+  },
+  {
+    "pregunta": "¿Puedo tener plantas en el balcón?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4 (devolución de la Entrega 3)"
+  },
+  {
+    "pregunta": "¿Puedo cambiar el portero eléctrico por uno con cámara?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4 (devolución de la Entrega 3)"
+  },
+  {
+    "pregunta": "¿Cuánto sale la expensa?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo pintar la puerta de mi depto de otro color?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4 (cerca de obras)"
+  },
+  {
+    "pregunta": "¿Se puede alquilar el depto por día?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿A qué hora pasa el recolector de basura?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo instalar un aire acondicionado en el balcón?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4 (cerca de la terraza)"
+  },
+  {
+    "pregunta": "¿Hay lugar para guardar bicicletas?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Se puede fumar en el palier?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4 (cerca de espacios comunes)"
+  },
+  {
+    "pregunta": "¿Quién es el encargado del edificio?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo colgar la ropa en el balcón?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Cuándo pintan el frente del edificio?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4 (cerca de partes comunes)"
+  },
+  {
+    "pregunta": "¿Se pueden tener gatos?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Puedo usar el SUM para un cumpleaños?",
+    "edificio": "TIP1450",
+    "esperado": null,
+    "origen": "Entrega 4"
+  },
+  {
+    "pregunta": "¿Cómo cambio el titular de la unidad?",
+    "edificio": "CEI0880",
+    "esperado": null,
+    "origen": "Entrega 4"
+  }
+]
