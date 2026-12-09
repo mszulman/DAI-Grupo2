@@ -161,7 +161,8 @@ def tabla_traza(traza: list[dict], con_paso: bool = True) -> None:
     filas = [{"#": i, "": ICONOS.get(p["tipo"], ""), **({"Paso": p.get("paso", "")} if con_paso else {}),
               "Tipo": p["tipo"], "Qué hizo": p["nombre"], "Resultado": p.get("resultado", p.get("detalle", ""))}
              for i, p in enumerate(traza, start=1)]
-    st.dataframe(pd.DataFrame(filas), hide_index=True, width="stretch")
+    # st.table y no st.dataframe: la tabla estática ajusta el texto largo en varias líneas en vez de cortarlo.
+    st.table(pd.DataFrame(filas).set_index("#"))
 
 
 def respuesta_al_vecino(texto: str, origen: str) -> None:
@@ -292,10 +293,10 @@ with pestanas[1]:
             tabla_traza(res["traza"], con_paso=res["camino"] == "workflow")
     if ss.interacciones.interacciones:
         st.markdown("**Trazabilidad (Parte C.1): las interacciones de esta sesión**")
-        st.dataframe(pd.DataFrame([{k: i[k] for k in ("fecha", "caso", "telefono", "consulta", "camino", "estado",
+        st.table(pd.DataFrame([{k: i[k] for k in ("fecha", "caso", "telefono", "consulta", "camino", "estado",
                                                        "duracion_seg", "resultado")} |
-                                   {"prompt": i["version_prompt"]["extraccion"]} for i in reversed(ss.interacciones.interacciones)]),
-                     hide_index=True, width="stretch")
+                                   {"prompt": i["version_prompt"]["extraccion"]} for i in reversed(ss.interacciones.interacciones)])
+                 .set_index("fecha"))
 
 
 # ═══ 1 · Extractor ══════════════════════════════════════════════════════════
