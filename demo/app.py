@@ -240,8 +240,10 @@ with pestanas[1]:
     st.caption("Entrega 4 · `entrega_4/integracion/enrutador.py`. Se interpreta una sola vez; una regla en código "
                "decide el camino; el agente corre con la política `validar` (mismo control que el workflow).")
     st.selectbox("Cargar un caso de la matriz de pruebas",
-                 ["— escribir un mensaje propio —"] + [f"{c['id']} · {c['tipo']} · {c['que_prueba'][:70]}" for c in MATRIZ],
+                 ["— escribir un mensaje propio —"] + [f"{c['id']} · {c['tipo']}" for c in MATRIZ],
                  key="in-caso", on_change=cargar_caso_integrado)
+    if ss.get("in-caso-elegido"):
+        st.caption(f"**Qué prueba:** {ss['in-caso-elegido']['que_prueba']}")
     ss.setdefault("in-msg", "")
     mensaje = st.text_area("Mensaje del vecino", key="in-msg", height=90)
     vecino = st.selectbox("¿Desde qué teléfono escribe?", list(vecinos()), key="in-vecino")

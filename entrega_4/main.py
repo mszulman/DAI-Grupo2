@@ -23,7 +23,6 @@ import json
 import os
 import time
 from datetime import date, datetime
-from pathlib import Path
 
 from integracion import RAIZ_E4
 from integracion.enrutador import atender, modelo_en_uso, versiones_de_prompt
@@ -138,7 +137,7 @@ def tabla_markdown(filas: list[dict]) -> str:
         estados = c["esperado"]["estado"] if isinstance(c["esperado"]["estado"], list) else [c["esperado"]["estado"]]
         esperado = f"{c['esperado']['camino']} → `{'` o `'.join(estados)}`. {c['que_prueba']}"
         respuesta = o["respuesta"]["texto"].replace("\n", " ").replace("|", "/")
-        obtenido = f"{o['camino']} → `{o['estado']}`: *\"{respuesta[:220]}{'…' if len(respuesta) > 220 else ''}\"*"
+        obtenido = f"{o['camino']} → `{o['estado']}`: *\"{respuesta}\"*"
         if f["fallas"]:
             obtenido += f" ({'; '.join(f['fallas'])})"
         lineas.append(f"| {c['id']} | {c['mensaje'].replace('|', '/')} | {c['tipo']} | {esperado} | {obtenido} | "
