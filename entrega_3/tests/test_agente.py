@@ -204,3 +204,44 @@ def test_cada_caso_del_lote_termina_en_su_estado_esperado(caso, registro):
     r = correr(caso["mensaje"], caso["telefono"], caso["simulacion"], registro, BaseFija(),
                aprobar if decision == "aprobar" else rechazar)
     assert r["estado"] == caso["estado_esperado"], r["motivo"]
+
+
+# ── Política "validar" (Entrega 4, devolución de la Entrega 3) ──────────────
+
+def correr_validando(mensaje, telefono, guion, registro, base, decidir=rechazar):
+    # decidir=rechazar: si el grafo pidiera aprobación, el reclamo NO se registraría y el test fallaría.
+    return correr_agente(mensaje, telefono, registro, decidir, base=base, fecha="2026-12-01",
+                         modelo=ModeloGuionado(guion=guion), politica="validar")
+
+
+def test_con_la_politica_validar_un_actuador_valido_se_registra_sin_pausa(registro, base):
+    guion = [{"llamar": [CERRADURA]}, {"responder": "Registramos tu reclamo N° 3051."}]
+    r = correr_validando("La puerta de entrada no cierra", CEIBO_1D, guion, registro, base)
+    assert r["estado"] == "RECLAMO_REGISTRADO" and r["aprobaciones"] == []
+    assert registro.buscar_por_numero("3051") is not None
+    assert "Humano" not in tipos(r) and any(p["nombre"] == "Validar el actuador" for p in r["traza"])
+
+
+def test_con_la_politica_validar_lo_que_no_se_puede_validar_pasa_por_una_persona(registro, base):
+    vacio = {"herramienta": "registrar_reclamo",
+             "args": {"rubro": "otro", "ubicacion": "espacio_comun", "descripcion": "  "}}
+    guion = [{"llamar": [vacio]}, {"responder": "Registramos tu reclamo."}]
+    r = correr_validando("Pasa algo raro", CEIBO_1D, guion, registro, base)
+    assert len(r["aprobaciones"]) == 1 and r["estado"] == "REVISION_HUMANA"
+
+
+@pytest.mark.parametrize("args, motivo", [
+    ({"rubro": "otro", "ubicacion": "unidad", "descripcion": "x" * 201}, "200"),
+    ({"rubro": "otro", "ubicacion": "unidad", "descripcion": "Gotea", "unidad": "7A"}, ""),
+])
+def test_validar_actuador_rechaza_lo_que_el_workflow_rechazaria(args, motivo):
+    from ombu.agente import validar_actuador
+    from ombu.reglas import identificar_remitente
+    ok, detalle = validar_actuador([{"name": "registrar_reclamo", "args": args}], identificar_remitente(TIPAS_4B))
+    assert not ok and motivo in detalle
+
+
+def test_la_politica_por_defecto_sigue_siendo_la_de_la_entrega_3(registro, base):
+    guion = [{"llamar": [CERRADURA]}, {"responder": "Registramos tu reclamo N° 3051."}]
+    r = correr("La puerta de entrada no cierra", CEIBO_1D, guion, registro, base)
+    assert len(r["aprobaciones"]) == 1 and r["politica"] == "aprobar_siempre"

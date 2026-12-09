@@ -118,3 +118,26 @@ def test_el_redactor_pide_texto_libre_y_no_json(con_api):
     con_api.setattr(redactor, "llamar_con_reintentos", espia)
     redactor.redactar_respuesta(RESULTADOS[3])
     assert capturado["json_mode"] is False
+
+
+# ── Exageraciones (devolución de la Entrega 3) ──────────────────────────────
+
+@pytest.mark.parametrize("texto, estado", [
+    ("Recibimos tu pedido. La administración lo evalúa y lo aprueba por escrito.", None),   # Parte B
+    ("Tu reclamo N° 3021 está abierto y en curso.", "ABIERTO"),                           # Parte C, v2
+    ("Registramos tu reclamo N° 3051. El equipo se pondrá en contacto con vos.", None),     # Parte C, v2
+    ("Se registró tu reclamo N° 3051. Estamos trabajando en ello.", "ABIERTO"),            # tanda 20, caso 14
+])
+def test_las_exageraciones_observadas_se_detectan(texto, estado):
+    from ombu.reglas import detectar_promesa
+    assert detectar_promesa(texto, estado) is not None
+
+
+@pytest.mark.parametrize("texto, estado", [
+    ("Tu reclamo N° 3021 está en curso.", "EN_CURSO"),
+    ("Registramos tu pedido. La administración no lo aprueba sola: lo evalúa una persona.", None),
+    ("Te vamos a avisar por este medio cuando haya novedades.", None),
+])
+def test_lo_que_el_registro_respalda_no_se_marca(texto, estado):
+    from ombu.reglas import detectar_promesa
+    assert detectar_promesa(texto, estado) is None

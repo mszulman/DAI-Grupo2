@@ -23,7 +23,7 @@ from typing import Optional
 from .base_conocimiento import K, BaseConocimiento, base_por_defecto, filtro_para
 from .config import RAIZ_PROYECTO, detectar_proveedor
 from .llm import describir_error_http, llamar_con_reintentos
-from .reglas import normalizar_texto
+from .reglas import detectar_promesa, normalizar_texto
 
 SIN_INFORMACION = "No tengo información oficial sobre esa consulta."
 LARGO_MAXIMO = 900
@@ -73,6 +73,9 @@ def validar_respuesta_rag(texto: str, fuentes: list[str]) -> tuple[bool, str]:
     for patron in PATRONES_PROHIBIDOS:
         if re.search(patron, normalizado):
             return False, f"da algo por aprobado o confirmado (patrón '{patron}')"
+    promesa = detectar_promesa(texto)
+    if promesa:
+        return False, promesa
     if len(texto) > LARGO_MAXIMO:
         return False, f"demasiado larga ({len(texto)} caracteres)"
     return True, "cita solo reglas recuperadas"

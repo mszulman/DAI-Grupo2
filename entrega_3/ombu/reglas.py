@@ -175,6 +175,35 @@ PATRONES_PROHIBIDOS = [
 ]
 LARGO_MAXIMO = 900
 
+# Devolución de la Entrega 3: la validación por patrones frenaba lo que se INVENTA (números, montos,
+# fechas), pero no lo que se EXAGERA. Estas frases aparecieron en corridas reales con Groq y prometen algo
+# que el sistema no respalda: "lo evalúa y lo aprueba por escrito", "está abierto y en curso", "se pondrá
+# en contacto", "estamos trabajando en ello" (con el reclamo ABIERTO). Las usan el paso 10 del workflow,
+# la validación del RAG y la del agente.
+PROMESAS = [
+    ("en_curso", r"\ben curso\b|\btrabajando en\b|\b(ya )?(estamos|estan) (trabajando|viendo|arreglando)",
+     "dice que ya se está trabajando en el reclamo"),
+    ("contacto", r"\b(se|nos) (va|van|vamos) a (poner|contactar|comunicar)\b|\b(se pondra|nos pondremos|se van a poner)"
+                 r" en contacto\b|\bte (vamos a|van a|va a) (llamar|contactar)\b|\bte (llamamos|contactamos|llamaremos|"
+                 r"contactaremos)\b", "promete un contacto que nadie agendó"),
+    ("aprobacion", r"(?<!no )(?<!no lo )(?<!no la )\b(lo |la )?(aprueba|aprobara|aprobaremos|autoriza|autorizara)\b",
+     "anticipa una aprobación que decide una persona"),
+]
+
+
+def detectar_promesa(texto: str, estado_real: Optional[str] = None) -> Optional[str]:
+    """
+    El motivo si el texto promete algo que el sistema no respalda, o None.
+    "En curso" solo se puede decir si el registro dice EN_CURSO (estado_real).
+    """
+    plano = normalizar_texto(texto)
+    for clave, patron, motivo in PROMESAS:
+        if clave == "en_curso" and estado_real == "EN_CURSO":
+            continue
+        if re.search(patron, plano):
+            return motivo
+    return None
+
 
 def validar_salida(texto: str, resultado: dict) -> tuple[bool, str]:
     """
@@ -182,6 +211,7 @@ def validar_salida(texto: str, resultado: dict) -> tuple[bool, str]:
       - si el resultado tiene número de reclamo, el texto lo menciona;
       - todo número de reclamo que aparezca en el texto es el del resultado;
       - no hay montos, fechas, días de visita, aprobaciones ni depósitos;
+      - no promete nada que el registro no respalde (PROMESAS: "en curso", "te contactamos", "lo aprueba");
       - no es más largo de lo razonable para un WhatsApp.
     """
     plano = normalizar_texto(texto)
@@ -194,6 +224,9 @@ def validar_salida(texto: str, resultado: dict) -> tuple[bool, str]:
     for patron, motivo in PATRONES_PROHIBIDOS:
         if re.search(patron, plano):
             return False, motivo
+    promesa = detectar_promesa(texto, resultado.get("estado_reclamo"))
+    if promesa:
+        return False, promesa
     if len(texto) > LARGO_MAXIMO:
         return False, "es demasiado larga"
     return True, "OK"

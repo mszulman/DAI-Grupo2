@@ -48,7 +48,7 @@ from typing import Optional
 from .base_conocimiento import BaseConocimiento
 from .extractor import PROMPT_VERSION, procesar_mensaje
 from .rag import SIN_INFORMACION, responder_consulta
-from .redactor import redactar_respuesta
+from .redactor import plantilla_fija, redactar_respuesta
 from .registro import RegistroReclamos
 from .reglas import RESPUESTA_EMERGENCIA, calcular_prioridad, edificios_del_vecino, identificar_remitente
 
@@ -100,7 +100,16 @@ def _revision_humana(traza: Traza, paso: str, motivo: str, **extra) -> dict:
     return _terminar(traza, "REVISION_HUMANA", _fija("REVISION_HUMANA"), motivo=motivo, **extra)
 
 
+# Devolución de la Entrega 3: en los casos sensibles la respuesta es CERRADA (la plantilla), no la redacta el
+# LLM. El estado de un reclamo es un dato del registro y un reintegro es plata: ahí una exageración ("está en
+# curso", "lo aprueba por escrito") promete algo falso, y la plantilla ya dice todo lo necesario.
+RESPUESTAS_CERRADAS = {"ESTADO_INFORMADO", "REINTEGRO_EN_EVALUACION"}
+
+
 def _redactar(traza: Traza, resultado: dict) -> dict:
+    if resultado["tipo"] in RESPUESTAS_CERRADAS:
+        traza.registrar("9", "Regla", "Respuesta cerrada", "caso sensible: plantilla fija, sin LLM")
+        return {"texto": plantilla_fija(resultado), "origen": "PLANTILLA CERRADA (caso sensible: no redacta el LLM)"}
     respuesta = redactar_respuesta(resultado)
     traza.registrar("9", "LLM", "Redactar la respuesta", respuesta["origen"])
     valida = respuesta["origen"].startswith("LLM")
@@ -111,18 +120,21 @@ def _redactar(traza: Traza, resultado: dict) -> dict:
 
 def workflow_reclamo(mensaje: str, telefono: str, registro: RegistroReclamos,
                      simulacion: Optional[str] = None, version: str = PROMPT_VERSION,
-                     fecha: Optional[str] = None, base: Optional[BaseConocimiento] = None) -> dict:
+                     fecha: Optional[str] = None, base: Optional[BaseConocimiento] = None,
+                     interpretacion: Optional[dict] = None) -> dict:
     """
     Ejecuta el journey de un reclamo de punta a punta.
     `registro` y `base` (la base de conocimiento del RAG) se inyectan: así el workflow se prueba con
     datos de prueba. Si no se pasa `base`, se abre la real recién cuando hace falta (solo en consultas).
     `simulacion` es la respuesta de ejemplo del LLM que se usa cuando no hay API key.
+    `interpretacion`: el resultado de procesar_mensaje() para ESTE mensaje, si ya se calculó (lo pasa el
+    enrutador de la Entrega 4, que interpreta una sola vez para decidir el camino).
     """
     traza = Traza()
     fecha = fecha or date.today().isoformat()
 
     # ── Pasos 1 a 5 · el componente de la Entrega 2 [Regla + LLM + Regla] ───────
-    r = procesar_mensaje(mensaje, telefono, simulacion, version)
+    r = interpretacion if interpretacion is not None else procesar_mensaje(mensaje, telefono, simulacion, version)
 
     if r.get("etapa") == "EMERGENCIA_ESCALADA":
         por_filtro = "respuesta_cruda" not in r

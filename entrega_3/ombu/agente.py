@@ -48,11 +48,21 @@ from .llm import modelo_configurado
 from .rag import PATRON_CITA, normalizar_guiones
 from .redactor import plantilla_fija
 from .registro import RegistroReclamos
-from .reglas import RESPUESTA_EMERGENCIA, detectar_emergencia, identificar_remitente, normalizar_texto
+from .reglas import (RESPUESTA_EMERGENCIA, detectar_emergencia, detectar_promesa, identificar_remitente,
+                     normalizar_texto, resolver_unidad)
 
 PROMPT_VERSION = "agente_v3"   # v2: no copiar JSON ni códigos internos, tratar de vos (ver informe C.3)
                                # v3: escalar_emergencia, la segunda red de las emergencias
 MAX_ITERACIONES = 5      # vueltas del LLM; alcanza para 2 o 3 herramientas y la respuesta
+
+# Cuándo un actuador necesita que lo apruebe una persona:
+#   "aprobar_siempre" → todos (Entrega 3, Parte C).
+#   "validar"         → solo los que el código no puede validar (Entrega 4). Devolución de la Entrega 3: el
+#                       mismo pedido tenía dos niveles de control (el workflow registraba solo y el agente
+#                       pasaba por una persona). Con "validar", los argumentos del agente pasan por el mismo
+#                       contrato y las mismas reglas que el workflow, y si cumplen se registra sin pausa.
+POLITICAS = ("aprobar_siempre", "validar")
+PATRON_UNIDAD = re.compile(r"^(PB|\d{1,2})[A-Z]?$")
 
 RESPUESTAS_FIJAS = {
     "REVISION_HUMANA": "Recibimos tu mensaje. Una persona del equipo de Administración Ombú lo va a revisar "
@@ -136,12 +146,36 @@ def crear_modelo(guion: Optional[list] = None) -> tuple[BaseChatModel, str]:
 
 # ── El grafo ────────────────────────────────────────────────────────────────
 
+def validar_actuador(llamadas: list[dict], ufs: list[dict]) -> tuple[bool, str]:
+    """
+    (ok, motivo): ¿el código puede validar estas llamadas igual que el workflow? Las mismas reglas que los
+    pasos 5 a 7: un solo actuador por vuelta, descripción con texto y dentro del largo del contrato, unidad
+    del padrón del vecino. El rubro y la ubicación ya los cierra el esquema de la herramienta (Literal).
+    """
+    actuadores = [c for c in llamadas if c["name"] in ACTUADORES]
+    if len(actuadores) != 1:
+        return False, f"{len(actuadores)} actuadores en la misma vuelta"
+    args = actuadores[0]["args"]
+    descripcion = (args.get("descripcion") or "").strip()
+    if not descripcion or len(descripcion) > 200:
+        return False, "la descripción está vacía o supera los 200 caracteres del contrato"
+    unidad = re.sub(r"[^0-9A-Za-z]", "", args.get("unidad") or "").upper() or None
+    if unidad and not PATRON_UNIDAD.match(unidad):
+        return False, f"unidad con formato inválido ({args.get('unidad')})"
+    uf, motivo = resolver_unidad({"unidad_mencionada": unidad}, ufs)
+    if uf is None:
+        return False, motivo
+    return True, f"mismo contrato y reglas que el workflow ({uf['uf_id']})"
+
+
 def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatModel,
-                 base: Optional[BaseConocimiento] = None, fecha: str = ""):
+                 base: Optional[BaseConocimiento] = None, fecha: str = "", politica: str = "aprobar_siempre"):
     """
     Arma el grafo para UN vecino: las herramientas quedan atadas a sus unidades (padrón).
     `registro`, `base` y `modelo` se inyectan, igual que en el workflow: así se prueba sin API.
     """
+    if politica not in POLITICAS:
+        raise ValueError(f"Política desconocida: {politica} (usar {', '.join(POLITICAS)})")
     ufs = identificar_remitente(telefono)
     herramientas = {h.name: h for h in crear_herramientas(ufs, registro, base, fecha)}
     modelo_con_herramientas = modelo.bind_tools(list(herramientas.values()))
@@ -210,15 +244,24 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
                     "messages": no_ejecutado + [AIMessage(RESPUESTAS_FIJAS["NO_APROBADO"])],
                     "traza": _paso("Humano", "Aprobar el actuador", f"❌ rechazado por {quien}")}
 
-        mensajes, traza, reclamo = [], _paso("Humano", "Aprobar el actuador", f"✅ aprobado por {quien}"), None
+        return ejecutar_todas(llamadas, _paso("Humano", "Aprobar el actuador", f"✅ aprobado por {quien}"))
+
+    def ejecutar_todas(llamadas: list[dict], traza: list[dict]) -> dict:
+        mensajes, reclamo = [], None
         for llamada in llamadas:
             mensajes.append(ejecutar(llamada))
             es_actuador = llamada["name"] in ACTUADORES
-            traza += _paso(f"Herramienta ({'actuador' if es_actuador else 'sensor'})", llamada["name"],
-                           mensajes[-1].content[:160])
+            traza = traza + _paso(f"Herramienta ({'actuador' if es_actuador else 'sensor'})", llamada["name"],
+                                  mensajes[-1].content[:160])
             if es_actuador:
                 reclamo = json.loads(mensajes[-1].content)
         return {"messages": mensajes, "traza": traza, "reclamo": reclamo}
+
+    def actuador_validado(estado: EstadoAgente) -> dict:
+        """[Regla] Política "validar": el actuador pasó las mismas validaciones que el workflow → sin pausa."""
+        llamadas = estado["messages"][-1].tool_calls
+        _, motivo = validar_actuador(llamadas, ufs)
+        return ejecutar_todas(llamadas, _paso("Regla", "Validar el actuador", f"✅ {motivo}: sin pausa"))
 
     def emergencia(estado: EstadoAgente) -> dict:
         """🚨 [Regla] El LLM vio una emergencia que el filtro no vio: se escala sin aprobación y sin redactar."""
@@ -276,6 +319,8 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
         if estado["iteraciones"] > MAX_ITERACIONES:
             return "limite"
         if any(c["name"] in ACTUADORES for c in llamadas):
+            if politica == "validar" and validar_actuador(llamadas, ufs)[0]:
+                return "actuador_validado"
             return "aprobacion"
         return "sensores"
 
@@ -284,13 +329,15 @@ def crear_agente(telefono: str, registro: RegistroReclamos, modelo: BaseChatMode
 
     grafo = StateGraph(EstadoAgente)
     for nombre, nodo in (("filtro", filtro), ("agente", agente), ("sensores", sensores),
-                         ("aprobacion", aprobacion), ("emergencia", emergencia), ("limite", limite),
-                         ("validar", validar)):
+                         ("aprobacion", aprobacion), ("actuador_validado", actuador_validado),
+                         ("emergencia", emergencia), ("limite", limite), ("validar", validar)):
         grafo.add_node(nombre, nodo)
     grafo.add_edge(START, "filtro")
     grafo.add_conditional_edges("filtro", despues_del_filtro, ["agente", END])
-    grafo.add_conditional_edges("agente", despues_del_agente, ["validar", "sensores", "aprobacion", "emergencia", "limite", END])
+    grafo.add_conditional_edges("agente", despues_del_agente, ["validar", "sensores", "aprobacion", "actuador_validado", "emergencia",
+                                                         "limite", END])
     grafo.add_edge("sensores", "agente")
+    grafo.add_edge("actuador_validado", "agente")
     grafo.add_conditional_edges("aprobacion", despues_de_aprobacion, ["agente", END])
     grafo.add_edge("emergencia", END)
     grafo.add_edge("limite", END)
@@ -319,6 +366,9 @@ def validar_respuesta_agente(texto: str, observado: str) -> tuple[bool, str]:
     for patron in PATRONES_PROHIBIDOS:
         if re.search(patron, normalizado):
             return False, f"menciona montos, depósitos o aprobaciones (patrón '{patron}')"
+    promesa = detectar_promesa(texto, "EN_CURSO" if '"estado": "EN_CURSO"' in observado else None)
+    if promesa:
+        return False, promesa
     if len(texto) > 900:
         return False, f"demasiado larga ({len(texto)} caracteres)"
     return True, "solo usa datos devueltos por las herramientas"
@@ -331,7 +381,8 @@ Decisor = Callable[[dict], dict]
 
 def correr_agente(mensaje: str, telefono: str, registro: RegistroReclamos, decidir: Decisor,
                   guion: Optional[list] = None, base: Optional[BaseConocimiento] = None,
-                  fecha: str = "", modelo: Optional[BaseChatModel] = None) -> dict:
+                  fecha: str = "", modelo: Optional[BaseChatModel] = None,
+                  politica: str = "aprobar_siempre") -> dict:
     """
     Corre el agente de punta a punta. Si el grafo se pausa en `aprobacion`, llama a `decidir(propuesta)`
     (la persona: por consola, o la decisión fija del lote) y retoma desde donde quedó.
@@ -339,7 +390,7 @@ def correr_agente(mensaje: str, telefono: str, registro: RegistroReclamos, decid
     origen = "modelo inyectado"
     if modelo is None:
         modelo, origen = crear_modelo(guion)
-    grafo = crear_agente(telefono, registro, modelo, base, fecha)
+    grafo = crear_agente(telefono, registro, modelo, base, fecha, politica)
     # thread_id: la identidad de la conversación. Cada corrida tiene la suya: nunca se mezclan estados de vecinos.
     thread_id = f"{re.sub(r'[^0-9]', '', telefono)}-{os.getpid()}-{id(grafo)}"
     config = {"configurable": {"thread_id": thread_id},
@@ -360,4 +411,4 @@ def correr_agente(mensaje: str, telefono: str, registro: RegistroReclamos, decid
             "respuesta": {"texto": _texto(salida["messages"][-1]), "origen": salida.get("origen") or origen},
             "herramientas_usadas": herramientas, "iteraciones": salida.get("iteraciones", 0),
             "aprobaciones": pausas, "reclamo": salida.get("reclamo"), "traza": salida["traza"],
-            "prompt": PROMPT_VERSION}
+            "prompt": PROMPT_VERSION, "politica": politica}
